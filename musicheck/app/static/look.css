@@ -1,0 +1,142 @@
+/* Written by onelook from look.toml. Do not edit: change look.toml and write again. */
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("fonts/Barlow-Regular.ttf"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("fonts/Barlow-Medium.ttf"); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("fonts/Barlow-SemiBold.ttf"); }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("fonts/IBMPlexMono-Medium.ttf"); }
+:root { --look-font: "Barlow", system-ui, sans-serif; --look-font-code: "IBM Plex Mono", ui-monospace, monospace; --look-weight-normal: 400; --look-weight-medium: 500; --look-weight-strong: 600; --look-text-figure: 24px; --look-text-title: 28px; --look-text-lead: 20px; --look-text-section: 17px; --look-text-item: 16px; --look-text-body: 15px; --look-text-small: 14px; --look-space-xs: 4px; --look-space-s: 8px; --look-space-m: 12px; --look-space-l: 16px; --look-space-xl: 20px; --look-space-xxl: 32px; --look-corner-panel: 10px; --look-corner-control: 7px; --look-corner-check: 5px; --look-size-control: 38px; --look-size-control-small: 30px; --look-size-touch: 50px; --look-size-menu-row: 34px; --look-size-menu-width: 208px; --look-size-bar: 60px; --look-size-page-top: 28px; --look-size-page-side: 40px; --look-size-icon: 20px; --look-size-outline: 1.5px; color-scheme: light; --look-ground: #FFFFFF; --look-surface: #F2F2F0; --look-desk: #E6E6E4; --look-raised: #FFFFFF; --look-selected: #E3E3E0; --look-on-selected: #1B1B1A; --look-button: #E5E5E4; --look-hover: #D6D6D4; --look-track: #DCDCDB; --look-line: #E4E4E1; --look-outline: transparent; --look-ink: #1B1B1A; --look-muted: #63625E; --look-disabled: #8A8985; --look-select: #1F7A92; --look-good: #187343; --look-warning: #8F5A00; --look-bad: #B93327; --look-highlight: #FBF0B5; --look-action: #1B1B1A; --look-on-action: #FFFFFF; --look-action-hover: #3B3B39; --look-mark: #C24146; --look-mark-fill: #F46E6F; --look-mark-paper: #C24146; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --look-ground: #181818; --look-surface: #101010; --look-desk: #181818; --look-raised: #1F1F1E; --look-selected: #2B2B2B; --look-on-selected: #F0EFEC; --look-button: #2B2B2B; --look-hover: #383838; --look-track: #363636; --look-line: #303030; --look-outline: transparent; --look-ink: #F0EFEC; --look-muted: #A5A49F; --look-disabled: #7C7C79; --look-select: #8CC4D2; --look-good: #5CCB8E; --look-warning: #E9B45A; --look-bad: #F0857A; --look-highlight: #4A4526; --look-action: #F0EFEC; --look-on-action: #181818; --look-action-hover: #FFFFFF; --look-mark: #F46E6F; --look-mark-fill: #F46E6F; --look-mark-paper: #C24146; } }
+[data-theme="dark"] { color-scheme: dark; --look-ground: #181818; --look-surface: #101010; --look-desk: #181818; --look-raised: #1F1F1E; --look-selected: #2B2B2B; --look-on-selected: #F0EFEC; --look-button: #2B2B2B; --look-hover: #383838; --look-track: #363636; --look-line: #303030; --look-outline: transparent; --look-ink: #F0EFEC; --look-muted: #A5A49F; --look-disabled: #7C7C79; --look-select: #8CC4D2; --look-good: #5CCB8E; --look-warning: #E9B45A; --look-bad: #F0857A; --look-highlight: #4A4526; --look-action: #F0EFEC; --look-on-action: #181818; --look-action-hover: #FFFFFF; --look-mark: #F46E6F; --look-mark-fill: #F46E6F; --look-mark-paper: #C24146; }
+[data-theme="light"] { color-scheme: light; --look-ground: #FFFFFF; --look-surface: #F2F2F0; --look-desk: #E6E6E4; --look-raised: #FFFFFF; --look-selected: #E3E3E0; --look-on-selected: #1B1B1A; --look-button: #E5E5E4; --look-hover: #D6D6D4; --look-track: #DCDCDB; --look-line: #E4E4E1; --look-outline: transparent; --look-ink: #1B1B1A; --look-muted: #63625E; --look-disabled: #8A8985; --look-select: #1F7A92; --look-good: #187343; --look-warning: #8F5A00; --look-bad: #B93327; --look-highlight: #FBF0B5; --look-action: #1B1B1A; --look-on-action: #FFFFFF; --look-action-hover: #3B3B39; --look-mark: #C24146; --look-mark-fill: #F46E6F; --look-mark-paper: #C24146; }
+[data-theme="eink"] { color-scheme: light; --look-ground: #FFFFFF; --look-surface: #FFFFFF; --look-desk: #FFFFFF; --look-raised: #FFFFFF; --look-selected: #000000; --look-on-selected: #FFFFFF; --look-button: #FFFFFF; --look-hover: #FFFFFF; --look-track: #CCCCCC; --look-line: #BBBBBB; --look-outline: #000000; --look-ink: #000000; --look-muted: #000000; --look-disabled: #767676; --look-select: #000000; --look-good: #000000; --look-warning: #000000; --look-bad: #000000; --look-highlight: #DDDDDD; --look-action: #000000; --look-on-action: #FFFFFF; --look-action-hover: #000000; --look-mark: #000000; --look-mark-fill: #000000; --look-mark-paper: #000000; }
+
+/* The theme follows the system; data-theme="dark", "light" or "eink" on any
+   element sets it there. Only classes, never bare elements: an app may show
+   pages of its own inside. */
+.look { font: var(--look-weight-normal) var(--look-text-body)/1.4 var(--look-font); font-variant-numeric: tabular-nums; background: var(--look-ground); color: var(--look-ink); scrollbar-color: var(--look-disabled) transparent; }
+.look ::selection { background: color-mix(in srgb, var(--look-select) 30%, transparent); }
+[class*="look-"][hidden] { display: none; }
+.look-muted { color: var(--look-muted); font-weight: var(--look-weight-normal); }
+.look-title { font-size: var(--look-text-title); font-weight: var(--look-weight-strong); letter-spacing: -.3px; line-height: 1.2; }
+.look-figure { font-size: var(--look-text-figure); font-weight: var(--look-weight-strong); letter-spacing: -.3px; line-height: 1.25; }
+.look-section { font-size: var(--look-text-section); font-weight: var(--look-weight-strong); }
+.look-code { font: var(--look-text-small)/1.65 var(--look-font-code); }
+
+/* An app with pages: the menu on the left, words without icons. */
+.look-app { height: 100%; background: var(--look-ground); color: var(--look-ink); display: grid; grid-template-columns: var(--look-size-menu-width) 1fr; overflow: hidden; }
+.look-side { background: var(--look-surface); padding: 26px var(--look-space-m) var(--look-space-xl); display: flex; flex-direction: column; font-size: var(--look-text-item); overflow-y: auto; }
+.look-brand { display: flex; align-items: center; gap: 10px; font-weight: var(--look-weight-strong); }
+.look-side .look-brand { margin: 0 var(--look-space-m) 24px; }
+.look-brand > :first-child { width: 28px; height: 28px; flex: none; }
+.look-group { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 18px var(--look-space-m) 2px; padding-top: 14px; border-top: 1px solid var(--look-line); font-size: var(--look-text-small); font-weight: var(--look-weight-normal); color: var(--look-muted); }
+.look-note { display: flex; align-items: center; justify-content: space-between; min-height: 30px; margin: 2px var(--look-space-m) 0; font-size: var(--look-text-small); line-height: 1.5; color: var(--look-muted); }
+.look-group .look-tool, .look-note .look-tool { margin-right: -6px; }
+.look-side .last { margin-top: auto; }
+.look-page { padding: var(--look-size-page-top) var(--look-size-page-side); overflow: auto; display: flex; flex-direction: column; min-width: 0; }
+.look-head { display: flex; align-items: center; gap: 14px; min-height: var(--look-size-control); }
+.look-head > .look-title { margin: 0; white-space: nowrap; }
+.look-head > .look-muted { padding-top: 6px; white-space: nowrap; }
+.look-actions { margin-left: auto; display: flex; align-items: center; gap: var(--look-space-s); }
+.look-facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: var(--look-space-s) 22px; }
+.look-facts > dt { color: var(--look-muted); }
+.look-facts > dd { margin: 0; }
+
+/* An app around one document: a bar above it, and one below if it needs it. */
+.look-document { height: 100%; background: var(--look-ground); color: var(--look-ink); display: grid; grid-template: var(--look-size-bar) minmax(0, 1fr) / 100%; overflow: hidden; }
+.look-document.foot { grid-template-rows: var(--look-size-bar) minmax(0, 1fr) 58px; }
+.look-bar { background: var(--look-surface); display: flex; align-items: center; gap: var(--look-space-m); padding: 0 var(--look-space-xl) 0 24px; }
+.look-foot { display: flex; align-items: center; padding: 0 var(--look-space-xl) 0 24px; border-top: 1px solid var(--look-line); }
+.look-tabs { display: flex; gap: 2px; }
+.look-bar .look-tabs { margin-left: 14px; }
+.look-desk { background: var(--look-desk); }
+
+.look-field { height: var(--look-size-control); padding: 0 12px; display: inline-flex; align-items: center; gap: var(--look-space-s); border: 0; border-radius: var(--look-corner-control); background: var(--look-surface); color: var(--look-ink); font: inherit; box-shadow: inset 0 0 0 var(--look-size-outline) var(--look-outline), inset 0 0 0 1px var(--look-track); }
+.look-search { color: var(--look-muted); }
+.look-field::placeholder, .look-field > input::placeholder { color: var(--look-muted); opacity: 1; }
+.look-field:disabled { color: var(--look-disabled); }
+/* The same class on real controls: a field with a sign in it (label > input), a list, a long text, a colour. */
+.look-field > input { all: unset; flex: 1; min-width: 0; height: 100%; color: var(--look-ink); }
+select.look-field { appearance: none; padding-right: 32px; background: linear-gradient(45deg, transparent 43%, var(--look-ink) 43% 57%, transparent 57%) right 17px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 43%, var(--look-ink) 43% 57%, transparent 57%) right 12px center / 6px 6px no-repeat, var(--look-surface); }
+select.look-field.small { padding-right: 30px; }
+select.look-field option { background: var(--look-raised); color: var(--look-ink); }
+textarea.look-field { height: auto; min-height: 88px; padding: 8px 12px; line-height: 1.4; resize: vertical; }
+input[type="color"].look-field { width: 56px; padding: 7px; }
+input[type="color"].look-field::-webkit-color-swatch-wrapper { padding: 0; }
+input[type="color"].look-field::-webkit-color-swatch { border: 0; border-radius: 3px; }
+input[type="color"].look-field::-moz-color-swatch { border: 0; border-radius: 3px; }
+/* A value chosen by hand between two ends; to show how full something is: look-gauge. */
+.look-range { appearance: none; height: var(--look-size-control-small); margin: 0; background: none; }
+.look-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--look-track); }
+.look-range::-moz-range-track { height: 4px; border-radius: 2px; background: var(--look-track); }
+.look-range::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--look-ink); }
+.look-range::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--look-ink); }
+.look-button { height: var(--look-size-control); padding: 0 var(--look-space-l); border: 0; border-radius: var(--look-corner-control); display: inline-flex; align-items: center; justify-content: center; gap: var(--look-space-s); background: var(--look-button); color: var(--look-ink); font: var(--look-weight-medium) var(--look-text-body)/1 var(--look-font); white-space: nowrap; box-shadow: inset 0 0 0 var(--look-size-outline) var(--look-outline); }
+.look-button:hover { background: var(--look-hover); }
+.look-button.main { background: var(--look-action); color: var(--look-on-action); }
+.look-button.main:hover { background: var(--look-action-hover); }
+.look-button.small, .look-field.small { height: var(--look-size-control-small); padding: 0 10px; }
+.look-button.bad { color: var(--look-bad); }
+.look-button:disabled { background: var(--look-button); color: var(--look-disabled); }
+.look-tool { width: var(--look-size-control-small); height: var(--look-size-control-small); display: inline-grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: var(--look-corner-control); background: none; color: var(--look-ink); }
+.look-tool:hover { background: var(--look-hover); }
+.look-link { padding: 0; border: 0; background: none; color: var(--look-ink); font: inherit; white-space: nowrap; text-decoration: underline 1px var(--look-muted); text-underline-offset: 3px; }
+.look-link:hover { text-decoration-color: var(--look-ink); }
+
+.look-menu, .look-tab { border: 0; background: none; font: inherit; text-align: left; display: flex; align-items: center; gap: var(--look-space-s); border-radius: var(--look-corner-control); color: var(--look-ink); white-space: nowrap; }
+.look-menu { height: var(--look-size-menu-row); padding: 0 var(--look-space-m); font-size: var(--look-text-item); }
+.look-tab { height: var(--look-size-control-small); padding: 0 10px; }
+.look-side .look-menu > :is(small, .bad) { margin-left: auto; }
+.look-side .look-menu > small { font-variant-numeric: tabular-nums; font-size: var(--look-text-small); color: var(--look-muted); }
+.look-menu.on > small { color: inherit; font-weight: var(--look-weight-normal); }
+.look-menu:hover, .look-tab:hover { background: var(--look-hover); }
+.look-menu.on, .look-tab.on, .look-tool.on { background: var(--look-selected); color: var(--look-on-selected); font-weight: var(--look-weight-strong); }
+.look-field:focus-visible, .look-button:focus-visible, .look-tool:focus-visible, .look-link:focus-visible, .look-menu:focus-visible, .look-tab:focus-visible, .look-check:focus-visible, .look-range:focus-visible, .look-more > summary:focus-visible, .look-field:has(> input:focus-visible) { outline: 2px solid var(--look-select); outline-offset: 2px; }
+
+.look-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.look-table th { padding: 0 var(--look-space-l) 7px 0; text-align: left; font-weight: var(--look-weight-normal); font-size: var(--look-text-small); color: var(--look-muted); white-space: nowrap; }
+.look-table td { height: 33px; padding: 0 var(--look-space-l) 0 0; border-top: 1px solid var(--look-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look-table .number { text-align: right; }
+.look-table :is(th, td):last-child { padding-right: 0; }
+
+/* What is wrong, the worst first: a sign, one sentence, what to do. No box. */
+.look-trouble { display: grid; gap: var(--look-space-m); margin: 0; padding: 0; list-style: none; }
+.look-trouble li { display: grid; grid-template-columns: 22px 1fr auto; column-gap: var(--look-space-m); font-size: var(--look-text-section); line-height: 1.35; }
+.look-trouble li > :first-child { color: var(--look-bad); }
+.look-trouble li.warning > :first-child { color: var(--look-warning); }
+.look-trouble small { display: block; margin-top: 2px; font-size: var(--look-text-body); color: var(--look-muted); }
+
+.look-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--look-good); display: inline-block; flex: none; }
+.look-dot.warning { background: var(--look-warning); }
+.look-dot.bad { background: var(--look-bad); }
+.look-gauge { height: 8px; border-radius: 2px; background: var(--look-track); overflow: hidden; }
+.look-gauge > * { display: block; height: 100%; background: var(--look-ink); }
+.look-check { appearance: none; margin: 0; background: none; width: 20px; height: 20px; border-radius: var(--look-corner-check); border: 1.75px solid var(--look-muted); display: inline-grid; place-items: center; flex: none; }
+.look-check:is(.on, :checked) { background: var(--look-ink); border-color: var(--look-ink); color: var(--look-ground); }
+.look-check:is(.on, :checked)::after { content: ""; width: 30%; height: 56%; border: solid; border-width: 0 2.25px 2.25px 0; transform: translateY(-1px) rotate(42deg); }
+.look-check[type="radio"] { border-radius: 50%; }
+.look-check[type="radio"]:checked { background: none; }
+.look-check[type="radio"]:checked::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--look-ink); transform: none; }
+.look-check:disabled { border-color: var(--look-disabled); }
+.look-highlight { background: var(--look-highlight); color: var(--look-ink); padding: 0 4px; border-radius: 3px; }
+
+/* What floats above the page, and a page with nothing in it yet. */
+.look-dialog, .look-list, .look-message { background: var(--look-raised); color: var(--look-ink); border-radius: var(--look-corner-panel); border: 1px solid var(--look-track); box-shadow: 0 12px 32px rgb(0 0 0 / .18); }
+[data-theme="eink"] :is(.look-dialog, .look-list, .look-message) { border: var(--look-size-outline) solid var(--look-outline); box-shadow: none; }
+.look-dialog { width: 420px; max-width: 100%; padding: var(--look-space-xl) 24px; }
+dialog.look-dialog { margin: auto; }
+dialog.look-dialog::backdrop { background: rgb(0 0 0 / .45); }
+[data-theme="eink"] dialog.look-dialog::backdrop { background: none; }
+.look-dialog p { margin: var(--look-space-s) 0 0; color: var(--look-muted); }
+.look-dialog .look-actions { justify-content: flex-end; margin-top: var(--look-space-xl); }
+.look-list { min-width: 200px; padding: 6px; }
+.look-message { display: inline-flex; align-items: center; gap: var(--look-space-l); padding: 10px var(--look-space-l); }
+/* What a sign means, beside the pointer. The app places it: position: fixed, left, top. */
+.look-tip { background: var(--look-action); color: var(--look-on-action); border-radius: var(--look-corner-check); padding: 4px var(--look-space-s); font-size: var(--look-text-small); max-width: 320px; pointer-events: none; }
+.look-empty { max-width: 44ch; }
+.look-empty p { margin: var(--look-space-xs) 0 var(--look-space-l); color: var(--look-muted); }
+/* What is rarely needed, folded: <details class="look-more"><summary>. */
+.look-more > summary { list-style: none; width: fit-content; border-radius: var(--look-corner-check); text-decoration: underline 1px var(--look-muted); text-underline-offset: 3px; }
+.look-more > summary::-webkit-details-marker { display: none; }
+.look-more[open] > summary { margin-bottom: var(--look-space-m); }
+.look-error { font-size: var(--look-text-small); color: var(--look-bad); }
+.look-field.wrong { box-shadow: inset 0 0 0 1.5px var(--look-bad); }
+[data-theme="eink"] .look-field.wrong { box-shadow: inset 0 0 0 3px var(--look-bad); }

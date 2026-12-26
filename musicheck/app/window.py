@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import threading
 import webbrowser
+from importlib import resources
 from pathlib import Path
 
 from .server import Library, make_server
@@ -84,6 +86,22 @@ def run_app(
         server.server_close()
 
 
+def _ground() -> str:
+    """Colour of the page in the theme of the desktop, shown before the page is."""
+    css = resources.files("musicheck.app").joinpath("static/look.css").read_text("utf-8")
+    light, dark = re.findall(r"--look-ground: (#\w+);", css)[:2]
+    try:
+        from gi.repository import Gio
+
+        name = "org.gnome.desktop.interface"
+        if Gio.SettingsSchemaSource.get_default().lookup(name, True):  # GNOME only
+            if Gio.Settings.new(name).get_string("color-scheme") == "prefer-dark":
+                return dark
+    except Exception:
+        pass
+    return light
+
+
 def _window(webview, server, debug: bool) -> None:
     try:  # GNOME matches the window to musicheck.desktop by this name
         from gi.repository import GLib
@@ -94,7 +112,7 @@ def _window(webview, server, debug: bool) -> None:
         pass
     window = webview.create_window(
         "musicheck", server.url, width=1440, height=900, min_size=(980, 620),
-        background_color="#EEF0F2", text_select=True,
+        background_color=_ground(), text_select=True,
     )  # fmt: skip
 
     def pick_folder() -> str | None:

@@ -1,109 +1,124 @@
-// The selected track's averaged spectrum, with its cutoff and the reference.
-import { CODE, signed } from "./fmt.js";
+// The spectra: the large one of the open track, the small ones of the list.
+// They have no colour of their own: app.css gives it from the look.
+import { genuine, khz, short, signed } from "./fmt.js";
 
-const NS = "http://www.w3.org/2000/svg";
-const PAD = { l: 34, r: 12, t: 22, b: 22 };
+const SPAN = 90;        // decibels between the loudest sound and the ground line
+const FEET = 24;        // height of the frequencies written under the ground line
 
-function refLevel(dbs, nyq) {
-  // Loudness of the 0.2–8 kHz band: the curve is drawn relative to it.
+// Loudness of the 0.2–8 kHz band: every spectrum is drawn relative to it.
+function loudest(dbs, nyq) {
   let best = -Infinity;
   dbs.forEach((v, i) => {
-    const f = ((i + 0.5) / dbs.length) * nyq;
-    if (f > 200 && f < 8000 && v > best) best = v;
+    const k = ((i + 0.5) / dbs.length) * nyq;
+    if (k > 0.2 && k < 8 && v > best) best = v;
   });
   return Number.isFinite(best) ? best : Math.max(...dbs);
 }
 
-export function renderChart(svg, readout, detail) {
-  const spec = detail.spectrum;
-  const t = detail.track;
+// The line of the sound, from 0 to where it stops: [kHz, 0..1], 0 on the ground.
+function heard(dbs, nyq, cut) {
+  const ref = loudest(dbs, nyq);
+  const level = (v) => Math.min(1.08, Math.max(0, 1 + (v - ref) / SPAN));
+  const pts = dbs.map((v, i) => [((i + 0.5) / dbs.length) * nyq, level(v)]);
+  const kept = cut ? pts.filter(([k]) => k < cut - 0.1) : pts;
+  return { ref, pts: kept.length ? kept : pts.slice(0, 1), end: cut || nyq };
+}
+
+const path = (pts, x, y) => pts.map(([k, v], i) => `${i ? "L" : "M"}${x(k).toFixed(1)} ${y(v).toFixed(1)}`).join("");
+
+// ---------------------------------------------------------------- the open track
+
+export function drawTrack(svg, tip, detail) {
+  const { track: t, spectrum: spec } = detail;
   const box = svg.getBoundingClientRect();
-  const W = Math.max(200, Math.round(box.width));
-  const H = Math.max(120, Math.round(box.height));
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  svg.textContent = "";
-  const dbs = spec.db || [];
-  const nyq = (spec.nyquist_hz || 22050) / 1000;
-  if (!dbs.length) {
-    svg.innerHTML = `<text x="${PAD.l}" y="${H / 2}" class="chart-label">NO SPECTRUM: THE FILE COULD NOT BE DECODED</text>`;
-    return;
-  }
-  const top = refLevel(dbs, nyq * 1000) + 10;
-  const span = 110;
-  const x = (k) => PAD.l + (k / nyq) * (W - PAD.l - PAD.r);
-  const y = (v) => PAD.t + Math.min(1, Math.max(0, (top - v) / span)) * (H - PAD.t - PAD.b);
-  const parts = [];
+  const W = Math.max(200, Math.round(box.width)), H = Math.max(90, Math.round(box.height));
+  const ground = H - FEET;
+  const dbs = spec.db, nyq = spec.nyquist_hz / 1000;
+  const cut = t.cutoff_khz, ref = spec.reference_khz;
+  const { ref: ref0, pts, end } = heard(dbs, nyq, cut);
+  const x = (k) => (k / nyq) * W;
+  const y = (v) => ground - v * (ground - 14) / 1.08;
+  const missing = Boolean(cut && ref && ref > cut && (t.verdict === "FAKE" || t.verdict === "SUSPECT"));
+  const line = path([[0, pts[0][1]], ...pts, [end, pts.at(-1)[1]]], x, y);
+  const parts = [`<path class="sound" d="${line}L${x(end)} ${ground}H0Z"/>`];
 
-  // grid
-  const stepK = nyq > 30 ? 8 : nyq > 15 ? 4 : 2;
-  for (let k = 0; k <= nyq + 1e-6; k += stepK / 2) {
-    const major = Math.abs(k / stepK - Math.round(k / stepK)) < 1e-6;
-    parts.push(`<line class="chart-grid" x1="${x(k).toFixed(1)}" x2="${x(k).toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}" ${major ? "" : 'opacity="0.5"'}/>`);
-    if (major) parts.push(`<text class="chart-label" x="${x(k).toFixed(1)}" y="${H - 6}" text-anchor="middle">${k}</text>`);
+  if (missing) {
+    const top = y(Math.max(pts.at(-1)[1], 0.3));
+    parts.push(`<path class="missing" d="M${x(cut)} ${top}H${W}V${ground}H${x(cut)}Z"/>`);
   }
-  const tall = H - PAD.t - PAD.b >= 120;
-  for (let d = 0; d <= span; d += tall ? 20 : 50) {
-    const yy = y(top - 10 - d);
-    if (yy > H - PAD.b + 0.5) break;
-    parts.push(`<line class="chart-grid" x1="${PAD.l}" x2="${W - PAD.r}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" opacity="0.5"/>`);
-    parts.push(`<text class="chart-label" x="${PAD.l - 6}" y="${(yy + 3).toFixed(1)}" text-anchor="end">${d ? signed(-d) : "0"}</text>`);
-  }
-
-  // the gap between where the sound stops and where it should reach
-  const cut = t.cutoff_khz;
-  const ref = spec.reference_khz;
-  const tone = CODE[t.verdict] || CODE.OK;
-  if (cut && ref && ref > cut && (t.verdict === "FAKE" || t.verdict === "SUSPECT")) {
-    parts.push(`<defs><pattern id="gap" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${tone}" stroke-width="1.5" opacity="0.45"/></pattern></defs>`);
-    parts.push(`<rect x="${x(cut).toFixed(1)}" y="${PAD.t}" width="${(x(ref) - x(cut)).toFixed(1)}" height="${H - PAD.t - PAD.b}" fill="url(#gap)"/>`);
-  }
-
-  // curve
-  const pts = dbs.map((v, i) => `${x(((i + 0.5) / dbs.length) * nyq).toFixed(1)},${y(v).toFixed(1)}`);
-  parts.push(`<polyline class="chart-line" points="${pts.join(" ")}"/>`);
-
-  // markers
+  parts.push(`<path class="line" d="${line}${cut ? `L${x(end) + 3} ${ground}` : ""}"/>`);
   if (ref) {
-    const label = { lossless: "LOSSLESS", "hi-res": "HI-RES" }[spec.reference_label] || "EXPECTED";
-    parts.push(`<line class="chart-exp" x1="${x(ref).toFixed(1)}" x2="${x(ref).toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/>`);
-    const text = `${label} ${ref.toFixed(1)}`;
-    const fits = x(ref) + 4 + text.length * 8 < W - PAD.r;
-    const after = fits && !(cut && cut > ref && x(cut) - x(ref) < 130);
-    // No room on the right: hang the label inside the plot, under the cutoff label.
-    const ly = after ? PAD.t - 8 : PAD.t + 14;
-    parts.push(`<text class="chart-mark" fill="#b6b6b1" x="${(x(ref) + (after ? 4 : -4)).toFixed(1)}" y="${ly}" text-anchor="${after ? "start" : "end"}">${text}</text>`);
+    parts.push(`<path class="least" d="M${x(ref)} 58V${ground}"/>`);
+    const said = [missing ? `Nothing above ${khz(cut)}.` : "", `${genuine(t, spec.reference_label)} ${short(ref)}.`].filter(Boolean);
+    said.forEach((s, i) => parts.push(`<text class="said-of-it" x="${W}" y="${20 + i * 20}" text-anchor="end">${s}</text>`));
   }
-  if (cut) {
-    const near = ref && Math.abs(x(ref) - x(cut)) < 130;
-    const overflow = x(cut) + 4 + 11 * 8 > W - PAD.r;
-    const anchor = (near && cut < ref) || overflow ? "end" : "start";
-    const dx = anchor === "end" ? -4 : 4;
-    parts.push(`<line class="chart-cut" stroke="${tone}" x1="${x(cut).toFixed(1)}" x2="${x(cut).toFixed(1)}" y1="${PAD.t}" y2="${H - PAD.b}"/>`);
-    parts.push(`<text class="chart-mark" fill="${tone}" x="${(x(cut) + dx).toFixed(1)}" y="${PAD.t - 8}" text-anchor="${anchor}">CUTOFF ${cut.toFixed(1)}</text>`);
-  }
-  parts.push(`<line class="chart-cross" id="cross" x1="0" x2="0" y1="${PAD.t}" y2="${H - PAD.b}" visibility="hidden"/>`);
-  parts.push(`<circle id="cross-dot" r="3" fill="#f2f2f0" visibility="hidden"/>`);
-  parts.push(`<rect id="hit" x="${PAD.l}" y="0" width="${W - PAD.l - PAD.r}" height="${H}" fill="transparent"/>`);
-  svg.innerHTML = parts.join("");
+  parts.push(`<path class="ground" d="M0 ${ground}H${W}"/>`);
 
-  const cross = svg.querySelector("#cross");
-  const dot = svg.querySelector("#cross-dot");
-  const resting = readout.textContent;
-  const hit = svg.querySelector("#hit");
-  hit.addEventListener("mousemove", (ev) => {
+  // The frequencies: what a real file reaches, where this one stops, then round numbers where there is room.
+  const step = [2, 4, 8, 16].find((s) => x(s) >= 120) || 16;
+  const marks = [];
+  const place = (k) => {
+    const at = Math.min(x(k), W - 14);
+    if (marks.every((m) => Math.abs(m.at - at) > 52)) marks.push({ at, k });
+  };
+  marks.push({ at: 0, k: 0 });
+  if (ref) place(ref);
+  if (cut) place(cut);
+  for (let k = step; k <= nyq; k += step) place(k);
+  for (const m of marks) parts.push(`<text x="${m.at.toFixed(1)}" y="${H - 4}"${m.k ? ' text-anchor="middle"' : ""}>${m.k ? short(m.k) : "0 kHz"}</text>`);
+  parts.push('<path class="pointed" visibility="hidden"/><circle class="pointed-dot" r="3.5" visibility="hidden"/>');
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.innerHTML = parts.join("");
+  svg.setAttribute("class", missing ? `missing-${t.verdict}` : "");
+  svg.setAttribute("aria-label", `Average spectrum from 0 to ${khz(nyq)}, the sound ${cut ? `stops at ${khz(cut)}` : "reaches the top"}`);
+
+  const hair = svg.querySelector(".pointed"), dot = svg.querySelector(".pointed-dot");
+  svg.onmousemove = (ev) => {
     const r = svg.getBoundingClientRect();
-    const px = ((ev.clientX - r.left) / r.width) * W;
-    const k = Math.min(nyq, Math.max(0, ((px - PAD.l) / (W - PAD.l - PAD.r)) * nyq));
-    const i = Math.min(dbs.length - 1, Math.max(0, Math.floor((k / nyq) * dbs.length)));
-    const xx = x(k).toFixed(1);
-    cross.setAttribute("x1", xx); cross.setAttribute("x2", xx);
-    dot.setAttribute("cx", xx); dot.setAttribute("cy", y(dbs[i]).toFixed(1));
-    cross.setAttribute("visibility", "visible"); dot.setAttribute("visibility", "visible");
-    readout.textContent = `${k.toFixed(1)} kHz · ${signed(dbs[i] - (top - 10), 0)} dB`;
-  });
-  hit.addEventListener("mouseleave", () => {
-    cross.setAttribute("visibility", "hidden"); dot.setAttribute("visibility", "hidden");
-    readout.textContent = resting;
-  });
-  svg.setAttribute("aria-label", `Average spectrum from 0 to ${nyq.toFixed(1)} kHz${cut ? `, sound stops at ${cut} kHz` : ", sound reaches the top of the band"}`);
+    const k = Math.min(nyq, Math.max(0, ((ev.clientX - r.left) / r.width) * nyq));
+    const db = dbs[Math.min(dbs.length - 1, Math.floor((k / nyq) * dbs.length))] - ref0;
+    const yy = y(Math.min(1.08, Math.max(0, 1 + db / SPAN)));
+    hair.setAttribute("d", `M${x(k).toFixed(1)} 14V${ground}`);
+    dot.setAttribute("cx", x(k).toFixed(1));
+    dot.setAttribute("cy", yy.toFixed(1));
+    hair.setAttribute("visibility", "visible");
+    dot.setAttribute("visibility", "visible");
+    tip.textContent = `${k.toFixed(1)} kHz, ${signed(db)} dB`;
+    tip.hidden = false;
+    const left = ev.clientX + 14 + tip.offsetWidth > window.innerWidth - 8 ? ev.clientX - 14 - tip.offsetWidth : ev.clientX + 14;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${r.top + yy - tip.offsetHeight - 8}px`;
+  };
+  svg.onmouseleave = () => {
+    hair.setAttribute("visibility", "hidden");
+    dot.setAttribute("visibility", "hidden");
+    tip.hidden = true;
+  };
+}
+
+// ---------------------------------------------------------------- the list
+
+export const SMALL = { w: 116, h: 22 };
+const EVEN = 24, TAIL = 0.18;    // a hi-res file is drawn evenly up to 24 kHz, then narrower
+
+// The frequency at the right end of the small spectra, the same for every listed track.
+export function reach(rows, spectra) {
+  const top = Math.max(0, ...rows.map((t) => (spectra[t.id]?.nyquist_hz || 0) / 1000));
+  return top > EVEN + 0.5 ? Math.ceil(top / 8) * 8 : top > 22.5 || !top ? EVEN : 22;
+}
+
+export function drawSmall(t, spectrum, max) {
+  const dbs = spectrum?.db;
+  if (!dbs?.length) return "";
+  const nyq = spectrum.nyquist_hz / 1000, { w, h } = SMALL;
+  const main = max > EVEN ? w * (1 - TAIL) : w;
+  const x = (k) => Math.min(w, k <= EVEN ? (k / Math.min(max, EVEN)) * main : main + ((k - EVEN) / (max - EVEN)) * (w - main));
+  const y = (v) => h - 1.5 - v * (h - 3) / 1.08;
+  const pairs = [];
+  for (let i = 0; i < dbs.length; i += 2) pairs.push(Math.max(dbs[i], dbs[i + 1] ?? -Infinity));
+  const { pts, end } = heard(pairs, nyq, t.cutoff_khz);
+  const cut = t.cutoff_khz;
+  const line = path([...pts, [end, pts.at(-1)[1]]], x, y);
+  const gone = cut ? `<path class="gone v-${t.verdict}" d="M${x(cut).toFixed(1)} ${h - 1.5}H${x(nyq).toFixed(1)}"/>` : "";
+  return `<svg class="small" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="line" d="${line}${cut ? `V${h - 1.5}` : ""}"/>${gone}</svg>`;
 }

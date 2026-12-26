@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="22" fill="#0b0b0c"/>
-  <g fill="#0b0b0c" stroke="#f2f2f0" stroke-width="3.2" stroke-linejoin="round">
-    <path d="M20 46 L36 44 L46 40 L54 30 L60 42 L68 36 L76 44 L86 46 L108 46"/>
-    <path d="M20 62 L32 60 L42 56 L50 46 L58 54 L66 50 L74 58 L80 61 L108 62"/>
-    <path d="M20 78 L34 76 L44 70 L52 60 L60 68 L70 72 L74 77 L108 78"/>
-  </g>
-  <path d="M20 94 L36 92 L46 86 L54 78 L60 86 L66 84 L70 93 L108 94" fill="#0b0b0c" stroke="#e5484d" stroke-width="5" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<linearGradient id="musicheck-tile" x2="0" y2="1"><stop offset="0" stop-color="#252C30"/><stop offset="1" stop-color="#191E21"/></linearGradient>
+<linearGradient id="musicheck-edge" x2="0" y2="1"><stop offset="0" stop-color="#FFF" stop-opacity=".10"/><stop offset="1" stop-color="#FFF" stop-opacity=".03"/></linearGradient>
+</defs>
+<path d="M128 0C190.7 0 221.5 -1.4 239.4 16.6C257.4 34.5 256 65.3 256 128C256 190.7 257.4 221.5 239.4 239.4C221.5 257.4 190.7 256 128 256C65.3 256 34.5 257.4 16.6 239.4C-1.4 221.5 0 190.7 0 128C0 65.3 -1.4 34.5 16.6 16.6C34.5 -1.4 65.3 0 128 0Z" fill="url(#musicheck-tile)"/>
+<path d="M128 0C190.7 0 221.5 -1.4 239.4 16.6C257.4 34.5 256 65.3 256 128C256 190.7 257.4 221.5 239.4 239.4C221.5 257.4 190.7 256 128 256C65.3 256 34.5 257.4 16.6 239.4C-1.4 221.5 0 190.7 0 128C0 65.3 -1.4 34.5 16.6 16.6C34.5 -1.4 65.3 0 128 0Z" transform="translate(1.25 1.25) scale(.99023)" fill="none" stroke="url(#musicheck-edge)" stroke-width="2.5"/>
+<g fill="none" stroke="#F4F6F7" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+<path d="M60 98H76C92 98 98 66 114 66S136 98 152 98H196M60 144H76C92 144 98 112 114 112S136 144 152 144H196M60 190H76C92 190 98 158 114 158S132 174 132 190"/>
+<path stroke="#F46E6F" d="M157 190H196"/>
+</g></svg>
