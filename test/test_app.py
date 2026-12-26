@@ -129,8 +129,8 @@ def test_spectra_fonts_and_reference(served):
     assert status == 200 and body["generation"] == lib.state()["generation"]
     one = body["spectra"][track_id(files["genuine.flac"].resolve())]
     assert len(one["db"]) == 128 and one["nyquist_hz"] == 22050
-    status, font, headers = _call(server, "/static/fonts/Barlow-Regular.ttf", token=False)
-    assert status == 200 and headers["Content-Type"] == "font/ttf" and font[:4] == b"\0\1\0\0"
+    status, font, headers = _call(server, "/static/fonts/archivo-latin.woff2", token=False)
+    assert status == 200 and headers["Content-Type"] == "font/woff2" and font[:4] == b"wOF2"
     assert _call(server, "/static/fonts/../app.js", token=False)[0] == 404
     assert _call(server, "/static/other/app.js", token=False)[0] == 404
     d = _call(server, f"/api/track/{track_id(files['fake128.flac'].resolve())}")[1]

@@ -5,128 +5,135 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="musicheck-token" content="__MUSICHECK_TOKEN__">
 <meta name="musicheck-desktop" content="__MUSICHECK_DESKTOP__">
+<meta name="color-scheme" content="dark">
 <title>musicheck</title>
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/look.css">
 <link rel="stylesheet" href="/static/app.css">
 <script type="module" src="/static/app.js"></script>
 </head>
-<body class="look">
-<div class="look-app">
-  <nav class="look-side" aria-label="Tracks and folder">
-    <div class="look-brand"><img src="/static/icon.svg" alt="">musicheck</div>
-    <div class="verdicts" id="verdict-nav"></div>
-    <div class="look-group">Folder
-      <button type="button" class="look-tool" id="folder-btn" title="Open another folder (Ctrl+O)" aria-label="Open another folder"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#folder"/></svg></button>
-    </div>
-    <div class="folders" id="folders"></div>
-    <div class="last checking" id="checking" role="status" hidden>
-      <div class="look-note"><span id="scan-label"></span>
-        <button type="button" class="look-tool" id="rescan" title="Check new and changed files again (Ctrl+R)" aria-label="Check again"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#again"/></svg></button>
-      </div>
-      <div class="look-gauge" id="scan-gauge" hidden><div></div></div>
-      <div class="look-muted scan-file" id="scan-file" hidden></div>
-    </div>
-  </nav>
+<body>
+<header class="top">
+  <span class="wordmark" aria-label="musicheck">Musicheck</span>
+  <button type="button" class="folder" id="folder-btn" title="Open another folder (Ctrl+O)">
+    <svg class="i" aria-hidden="true"><use href="/static/icons.svg#folder"/></svg>
+    <span class="caps">Open</span>
+    <span class="folder-path" id="folder-path">No folder open</span>
+  </button>
+  <div class="strip" id="strip" role="img" aria-label="No tracks"></div>
+  <span class="grow"></span>
+  <label class="search">
+    <svg class="i" aria-hidden="true"><use href="/static/icons.svg#search"/></svg>
+    <input id="search" type="search" placeholder="Search title, artist, album, file" aria-label="Search tracks" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+  </label>
+  <button type="button" class="btn" id="rescan" title="Measure new and changed files again (Ctrl+R)">
+    <svg class="i" aria-hidden="true"><use href="/static/icons.svg#rescan"/></svg><span>Rescan</span>
+  </button>
+</header>
 
-  <main class="look-page" id="list-page">
-    <header class="look-head">
-      <div class="said-first" aria-live="polite">
-        <h1 class="look-title"><span class="name" id="title-name"></span><span id="title-lead"></span></h1>
-        <span class="look-muted" id="title-rest"></span>
-      </div>
-      <div class="look-actions" id="track-actions" hidden>
-        <button type="button" class="look-button" id="listen" title="Play or pause (Space)">Play</button>
-        <button type="button" class="look-button" id="reveal" title="Show it in the file manager">Show the file</button>
-        <button type="button" class="look-button" id="move-one" title="Move or copy this track (M)">Move this track…</button>
-      </div>
-    </header>
-    <ul class="look-trouble" id="scan-trouble" hidden></ul>
-    <section class="track" id="detail" aria-label="Open track" hidden>
-      <svg id="chart" role="img"></svg>
-      <ul class="look-trouble" id="unreadable" hidden></ul>
-      <div class="position" id="position" hidden>
-        <input type="range" class="look-range" id="seek" min="0" max="1000" value="0" aria-label="Position">
-        <span class="look-muted" id="seek-time"></span>
-      </div>
-      <div class="facts" id="facts"></div>
-      <div class="more" id="more" hidden></div>
-    </section>
-    <div class="filters" id="filters" hidden>
-      <label class="look-field look-search"><svg class="icon" aria-hidden="true"><use href="/static/icons.svg#search"/></svg>
-        <input id="search" type="search" placeholder="Title, artist, album, file" aria-label="Search tracks" title="Search (Ctrl+F or /)" autocomplete="off" spellcheck="false"></label>
-      <select class="look-tab" id="format-filter" aria-label="Format"></select>
-      <select class="look-tab" id="real-filter" aria-label="Quality found"></select>
-      <span class="look-muted" id="shown-count" role="status"></span>
-      <div class="look-actions" id="ticked" hidden>
-        <span class="look-muted" id="ticked-hidden"></span>
-        <button type="button" class="look-link" id="sel-clear" title="Untick every track (Esc)">Clear</button>
-        <button type="button" class="look-button main" id="sel-organize" title="Move or copy them (M)"></button>
-      </div>
+<div class="scanbar" id="scanbar" hidden>
+  <span class="caps" id="scan-label">Scanning</span>
+  <span class="readout" id="scan-readout" aria-hidden="true"></span>
+  <span class="scan-count" id="scan-count"></span>
+  <span class="scan-file" id="scan-file"></span>
+</div>
+
+<main class="work" id="work">
+  <section class="pulsar" aria-labelledby="pulsar-title">
+    <div class="panel-head">
+      <h2 class="caps" id="pulsar-title">Spectra</h2>
+      <span class="caps dim" id="pulsar-scale">0 – 24 kHz</span>
     </div>
-    <div class="table-wrap" id="table-wrap" tabindex="0" aria-label="List of tracks. The arrows move, Space plays, X ticks." hidden>
-      <table class="look-table tracks" id="tracks">
+    <div class="pulsar-plot" id="pulsar-plot">
+      <canvas id="pulsar" aria-describedby="pulsar-help"></canvas>
+      <p class="sr-only" id="pulsar-help">Each line is one track's average spectrum, in list order. A line that drops to flat before the right edge is a track whose sound stops early.</p>
+      <div class="tip" id="pulsar-tip" hidden></div>
+      <div class="pulsar-empty" id="pulsar-empty">Spectra appear here once a folder is scanned.</div>
+    </div>
+    <div class="khz-axis" id="pulsar-axis" aria-hidden="true"></div>
+  </section>
+
+  <section class="catalog" aria-label="Tracks">
+    <div class="filters">
+      <div class="seg" id="verdict-nav" role="radiogroup" aria-label="Verdict"></div>
+      <select id="format-filter" aria-label="Format"></select>
+      <select id="real-filter" aria-label="Real quality"></select>
+      <span class="grow"></span>
+      <span class="caps dim" id="shown-count"></span>
+    </div>
+    <div class="selbar" id="selbar" hidden>
+      <span id="sel-count"></span>
+      <button type="button" class="btn small" id="sel-organize">
+        <svg class="i" aria-hidden="true"><use href="/static/icons.svg#move"/></svg><span>Move or copy…</span>
+      </button>
+      <button type="button" class="btn small ghost" id="sel-clear">Clear selection</button>
+    </div>
+    <div class="table-wrap" id="table-wrap" tabindex="0" aria-label="Track list. Arrow keys move, Space plays, X ticks.">
+      <table class="tracks" id="tracks">
         <thead><tr id="thead-row"></tr></thead>
         <tbody id="tbody"></tbody>
       </table>
+      <div class="empty" id="empty" hidden></div>
     </div>
-    <div class="look-empty" id="empty" hidden></div>
-  </main>
+  </section>
 
-  <main class="look-page" id="organize" aria-labelledby="org-title" hidden>
-    <header class="look-head">
-      <div class="said-first">
-        <h1 class="look-title" id="org-title"></h1>
-        <span class="look-muted">Nothing moves until you confirm the plan</span>
-      </div>
-      <div class="look-actions"><button type="button" class="look-button" id="org-close" title="Back to the list (Esc)">Cancel</button></div>
-    </header>
-    <form class="org" id="org-form">
-      <label for="org-dest">Destination folder</label>
-      <div class="line">
-        <input class="look-field" id="org-dest" type="text" spellcheck="false" autocomplete="off" required>
-        <button type="button" class="look-button" id="org-browse">Browse…</button>
-      </div>
-      <label for="org-template">Sub-folders</label>
-      <div class="line">
-        <select class="look-field" id="org-template">
-          <option value="{verdict}/{real}">Verdict / quality found</option>
+  <section class="detail" id="detail" aria-live="polite" aria-label="Selected track"></section>
+
+  <section class="organize" id="organize" hidden aria-labelledby="org-title">
+    <div class="org-head">
+      <h2 id="org-title">Move or copy</h2>
+      <button type="button" class="btn small ghost" id="org-close">Cancel</button>
+    </div>
+    <form class="org-form" id="org-form">
+      <label class="field wide">
+        <span class="caps">Destination folder</span>
+        <span class="row">
+          <input id="org-dest" type="text" spellcheck="false" autocomplete="off" required>
+          <button type="button" class="btn small" id="org-browse">Browse…</button>
+        </span>
+      </label>
+      <label class="field">
+        <span class="caps">Sub-folders</span>
+        <select id="org-template">
+          <option value="{verdict}/{real}">Verdict / real quality</option>
           <option value="{verdict}">Verdict</option>
           <option value="{format}/{verdict}">Format / verdict</option>
           <option value="{artist}/{album}">Artist / album</option>
           <option value=".">None: all in the destination</option>
-          <option value="custom">My own…</option>
+          <option value="custom">Custom template…</option>
         </select>
-        <input class="look-field" id="org-custom" type="text" value="{verdict}/{format}" aria-label="My own sub-folders" spellcheck="false" autocomplete="off" hidden>
-      </div>
-      <span id="org-how">What to do</span>
-      <div class="line choices" role="radiogroup" aria-labelledby="org-how">
-        <label class="pick"><input class="look-check" type="radio" name="mode" value="move" checked>Move</label>
-        <label class="pick"><input class="look-check" type="radio" name="mode" value="copy">Copy</label>
-        <label class="pick"><input class="look-check" type="radio" name="mode" value="link">Symlink</label>
-        <label class="pick"><input class="look-check" type="radio" name="mode" value="hardlink">Hard link</label>
-      </div>
-      <span></span>
-      <label class="pick"><input class="look-check" type="checkbox" id="org-keep">Keep the album folders under each sub-folder</label>
-      <span></span>
-      <div class="line">
-        <button type="submit" class="look-button main" id="org-preview">Preview the plan</button>
-        <span class="look-error" id="org-error" role="alert" hidden></span>
+      </label>
+      <label class="field" id="org-custom-field" hidden>
+        <span class="caps">Template</span>
+        <input id="org-custom" type="text" value="{verdict}/{format}" spellcheck="false" autocomplete="off">
+      </label>
+      <fieldset class="field">
+        <legend class="caps">Action</legend>
+        <div class="seg" role="radiogroup" id="org-mode">
+          <label><input type="radio" name="mode" value="move" checked><span>Move</span></label>
+          <label><input type="radio" name="mode" value="copy"><span>Copy</span></label>
+          <label><input type="radio" name="mode" value="link"><span>Symlink</span></label>
+          <label><input type="radio" name="mode" value="hardlink"><span>Hard link</span></label>
+        </div>
+      </fieldset>
+      <label class="org-check"><input type="checkbox" id="org-keep"><span>Keep the album folders under each sub-folder</span></label>
+      <div class="org-actions">
+        <button type="submit" class="btn" id="org-preview">Preview the plan</button>
+        <span class="org-note" id="org-note"></span>
       </div>
     </form>
-    <section class="plan" id="org-plan" aria-labelledby="plan-sum" hidden>
-      <div class="plan-head">
-        <h2 class="look-section" id="plan-sum"></h2>
-        <button type="button" class="look-button main" id="org-apply"></button>
+    <div class="plan" id="org-plan" hidden>
+      <div class="plan-sum" id="plan-sum"></div>
+      <div class="plan-list" id="plan-list"></div>
+      <div class="org-actions">
+        <button type="button" class="btn danger" id="org-apply"><span id="org-apply-label">Move</span><i class="end" aria-hidden="true"></i></button>
+        <span class="org-note" id="org-result" role="status"></span>
       </div>
-      <ul class="look-trouble" id="org-trouble" hidden></ul>
-      <table class="look-table plan-table"><thead><tr><th>File</th><th>Goes to</th></tr></thead><tbody id="plan-list"></tbody></table>
-    </section>
-  </main>
-</div>
+    </div>
+  </section>
+</main>
 
 <audio id="audio" preload="none"></audio>
-<div class="look-tip" id="tip" hidden></div>
-<div class="look-message" id="message" role="status" aria-live="polite" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

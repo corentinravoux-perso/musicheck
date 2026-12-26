@@ -1,24 +1,24 @@
-// musicheck desktop app: list, filters, open track, player, move and copy.
+// musicheck desktop app: list, filters, detail, player, organize.
 import { api, ApiError, DESKTOP } from "./api.js";
-import { drawSmall, drawTrack, reach, SMALL } from "./chart.js";
+import { renderChart } from "./chart.js";
 import * as F from "./fmt.js";
+import { Pulsar } from "./pulsar.js";
 
 const $ = (id) => document.getElementById(id);
-const ICON = (name, label = "") => `<svg class="icon" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}><use href="/static/icons.svg#${name}"/></svg>`;
+const ICON = (name) => `<svg class="i" aria-hidden="true"><use href="/static/icons.svg#${name}"/></svg>`;
 
 const COLS = [
-  { key: "check", width: 30 },
-  { key: "catno", label: "No.", width: 52, sortKey: "path", cls: "when-wide", hint: "The order of the files in the folder" },
+  { key: "check", cls: "check", label: "", width: "34px" },
+  { key: "catno", label: "No.", width: "58px", sortKey: "path" },
+  { key: "verdict", label: "Verdict", width: "110px" },
   { key: "title", label: "Title" },
-  { key: "artist", label: "Artist", width: 122, cls: "col-artist" },
-  { key: "album", label: "Album", width: 150, cls: "when-very-wide" },
-  { key: "verdict", label: "Verdict", width: 114 },
-  { key: "claimed", label: "Claimed", width: 102 },
-  { key: "real", label: "Found", width: 96, cls: "col-found", hint: "The quality that the sound really has" },
-  { key: "sound", label: "Sound", width: SMALL.w + 16, cls: "col-sound" },
-  { key: "cutoff_khz", label: "Stops at, kHz", width: 98, num: true, cls: "col-cutoff" },
-  { key: "dr", label: "DR", width: 38, num: true, cls: "col-dr", hint: "Dynamic range" },
-  { key: "duration", label: "Time", width: 54, num: true },
+  { key: "artist", label: "Artist", width: "16%", cls: "col-wide" },
+  { key: "album", label: "Album", width: "15%", cls: "col-wide" },
+  { key: "claimed", label: "Claimed", width: "116px" },
+  { key: "real", label: "Real", width: "146px", cls: "col-real" },
+  { key: "cutoff_khz", label: "Cutoff", width: "84px", num: true, cls: "col-cutoff" },
+  { key: "dr", label: "DR", width: "44px", num: true, cls: "col-dr" },
+  { key: "duration", label: "Time", width: "58px", num: true },
 ];
 
 const S = {
@@ -29,8 +29,6 @@ const S = {
   cat: new Map(),
   rows: [],
   spectra: {},
-  small: new Map(),
-  reach: 22,
   sort: loadJSON("musicheck.sort", [["verdict", true], ["path", false]]),
   filter: { verdict: "ALL", format: "", real: "", q: "" },
   selected: null,
@@ -39,26 +37,26 @@ const S = {
   details: new Map(),
   playing: null,
   organizeIds: [],
-  more: false,
 };
 
 function loadJSON(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
 
-// ---------------------------------------------------------------- messages
+// ---------------------------------------------------------------- toast
 
-let messageTimer;
-function say(message, error = false) {
-  const el = $("message");
-  el.innerHTML = `${error ? ICON("alert") : ""}<span>${F.esc(message)}</span>`;
+let toastTimer;
+function toast(message, error = false) {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.toggle("err", error);
   el.hidden = false;
-  clearTimeout(messageTimer);
-  messageTimer = setTimeout(() => { el.hidden = true; }, error ? 6000 : 2400);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, error ? 6000 : 2400);
 }
 
 function fail(err) {
-  say(err instanceof ApiError ? err.message : `Something went wrong: ${err.message || err}`, true);
+  toast(err instanceof ApiError ? err.message : `Something went wrong: ${err.message || err}`, true);
 }
 
 // ---------------------------------------------------------------- loading
@@ -73,10 +71,10 @@ async function poll() {
     return;
   }
   S.state = st;
-  renderFolders();
+  renderHeader();
   renderScan();
   if (st.generation !== S.gen && !st.scan.running) await loadTracks();
-  else if (!S.tracks.length) renderPage();
+  else if (!S.tracks.length) renderList();
   if (st.scan.running) setTimeout(poll, 400);
 }
 
@@ -86,49 +84,59 @@ async function loadTracks() {
   S.tracks = data.tracks;
   S.byId = new Map(S.tracks.map((t) => [t.id, t]));
   const byPath = [...S.tracks].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-  S.cat = new Map(byPath.map((t, i) => [t.id, i + 1]));
+  S.cat = new Map(byPath.map((t, i) => [t.id, F.catno(i + 1, byPath.length)]));
   S.spectra = spec.spectra;
-  S.small.clear();
   S.details.clear();
   for (const id of [...S.checked]) if (!S.byId.has(id)) S.checked.delete(id);
-  renderFolders();
   renderFilters();
   applyView();
   if (!S.byId.has(S.selected)) select(S.rows[0]?.id ?? null, { scroll: true });
   else select(S.selected, { force: true });
 }
 
-// ---------------------------------------------------------------- the menu
+// ---------------------------------------------------------------- header + scan
 
-const home = (path) => (S.state?.home && path.startsWith(`${S.state.home}/`) ? `~${path.slice(S.state.home.length)}` : path);
-const base = (path) => path.split("/").filter(Boolean).pop() || path;
-
-function renderFolders() {
+function renderHeader() {
   const st = S.state;
-  const shown = st.roots.slice(0, 6), rest = st.roots.slice(6);
-  const inside = (root) => S.tracks.filter((t) => t.abspath === root || t.abspath.startsWith(`${root.replace(/\/$/, "")}/`)).length;
-  $("folders").innerHTML = shown.map((root) => `
-    <button type="button" class="look-menu" title="${F.esc(home(root))}\nOpen another folder (Ctrl+O)"><span>${F.esc(base(root))}</span>${S.tracks.length ? `<small>${inside(root)}</small>` : ""}</button>`).join("") +
-    (rest.length ? `<div class="look-note" title="${F.esc(rest.map(home).join("\n"))}">and ${rest.length} more</div>` : "");
-  document.title = st.roots.length ? `musicheck · ${st.roots.map(home).join(", ")}` : "musicheck";
+  const path = st.roots.length ? st.roots.join(", ").replace(st.home, "~") : "No folder open";
+  $("folder-path").textContent = `\u200E${path}\u200E`;
+  $("folder-btn").title = st.roots.length ? `${st.roots.join(", ")}\nOpen another folder (Ctrl+O)` : "Open a folder (Ctrl+O)";
+  $("rescan").disabled = !st.roots.length || st.scan.running;
+  document.title = st.roots.length ? `musicheck · ${path}` : "musicheck";
+}
+
+function renderStrip() {
+  const counts = countBy(S.tracks, "verdict");
+  const total = S.tracks.length;
+  const strip = $("strip");
+  if (!total) { strip.innerHTML = ""; strip.setAttribute("aria-label", "No tracks"); return; }
+  strip.innerHTML = ["FAKE", "SUSPECT", "ERROR", "OK"].filter((v) => counts[v])
+    .map((v) => `<span class="part" style="flex:${counts[v]}" title="${counts[v]} ${F.VERDICT_WORD[v].toLowerCase()}"><i style="background:${F.CODE[v]}"></i><b>${counts[v]}</b></span>`).join("");
+  strip.setAttribute("aria-label", F.NAV_ORDER.filter((v) => counts[v]).map((v) => `${counts[v]} ${F.VERDICT_WORD[v].toLowerCase()}`).join(", "));
 }
 
 function renderScan() {
-  const { roots, scan: sc } = S.state;
-  $("checking").hidden = !roots.length;
-  $("rescan").hidden = sc.running;
-  $("scan-gauge").hidden = $("scan-file").hidden = !sc.running;
-  if (sc.running) {
-    $("scan-label").textContent = sc.total ? `Checking ${sc.done} of ${sc.total}` : "Looking for music";
-    $("scan-gauge").firstElementChild.style.width = `${sc.total ? (100 * sc.done) / sc.total : 0}%`;
-    $("scan-file").textContent = sc.current || "";
-  } else {
-    $("scan-label").textContent = sc.error ? "Not checked" : sc.finished_at ? `Checked ${F.moment(sc.finished_at)}` : "";
+  const sc = S.state.scan;
+  const bar = $("scanbar");
+  bar.classList.toggle("error", Boolean(sc.error));
+  if (sc.error && !sc.running) {
+    bar.hidden = false;
+    $("scan-label").textContent = "Scan failed";
+    $("scan-readout").innerHTML = "";
+    $("scan-count").textContent = "";
+    $("scan-file").textContent = sc.error;
+    return;
   }
-  const failed = Boolean(sc.error) && !sc.running;
-  $("scan-trouble").hidden = !failed;
-  $("scan-trouble").innerHTML = failed ? `<li>${ICON("alert")}<div>The folder could not be checked.<small>${F.esc(sc.error)}</small></div>
-    <button type="button" class="look-button" data-act="rescan">Check again</button></li>` : "";
+  bar.hidden = !sc.running;
+  if (!sc.running) return;
+  const cells = 12;
+  const frac = sc.total ? sc.done / sc.total : 0;
+  const filled = Math.floor(frac * cells);
+  $("scan-label").textContent = sc.total ? "Scanning" : "Looking for audio files";
+  $("scan-readout").innerHTML = Array.from({ length: cells }, (_, i) =>
+    `<i class="${i < filled ? "done" : i === filled && sc.total ? "now" : ""}"></i>`).join("");
+  $("scan-count").textContent = sc.total ? `${sc.done} / ${sc.total}` : "";
+  $("scan-file").textContent = sc.current || "";
 }
 
 // ---------------------------------------------------------------- filters
@@ -140,18 +148,19 @@ function countBy(list, key) {
 }
 
 function renderFilters() {
+  renderStrip();
   const counts = countBy(S.tracks, "verdict");
+  const nav = $("verdict-nav");
   const items = [["ALL", "All", S.tracks.length], ...F.NAV_ORDER.map((v) => [v, F.VERDICT_WORD[v], counts[v] || 0])];
-  const focused = document.activeElement?.dataset?.v;
-  $("verdict-nav").innerHTML = items.map(([v, word, n]) => {
-    const on = S.filter.verdict === v;
-    return `<button type="button" class="look-menu${on ? " on" : ""}" data-v="${v}"${on ? ' aria-current="true"' : ""}${n === 0 && !on ? " disabled" : ""}>${word}<small>${n}</small></button>`;
-  }).join("");
-  if (focused) $("verdict-nav").querySelector(`[data-v="${focused}"]`)?.focus();
+  nav.innerHTML = items.map(([v, word, n]) => `
+    <button type="button" role="radio" data-v="${v}" aria-checked="${S.filter.verdict === v}"
+      ${n === 0 && v !== "ALL" && S.filter.verdict !== v ? "disabled" : ""}>
+      ${v === "ALL" ? "" : `<i class="code" style="background:${F.CODE[v]}" aria-hidden="true"></i>`}${word}<span class="n">${n}</span>
+    </button>`).join("");
 
   const fmts = countBy(S.tracks, "format");
   const fsel = $("format-filter");
-  fsel.innerHTML = `<option value="">Every format</option>` + Object.entries(fmts)
+  fsel.innerHTML = `<option value="">All formats</option>` + Object.entries(fmts)
     .sort((a, b) => b[1] - a[1])
     .map(([f, n]) => `<option value="${F.esc(f)}">${F.esc(f || "unknown")} (${n})</option>`).join("");
   if (!(S.filter.format in fmts)) S.filter.format = "";
@@ -161,8 +170,8 @@ function renderFilters() {
   const rsel = $("real-filter");
   const order = [...F.CLASSES].reverse().filter((c) => reals[c]);
   if (reals["?"]) order.push("?");
-  rsel.innerHTML = `<option value="">Every quality</option>` + order
-    .map((c) => `<option value="${F.esc(c)}">${c === "full band" ? "Lossless or full band" : F.cap(F.classWord(c))} (${reals[c]})</option>`).join("");
+  rsel.innerHTML = `<option value="">Any quality</option>` + order
+    .map((c) => `<option value="${F.esc(c)}">${c === "?" ? "Not judged" : F.esc(c)} (${reals[c]})</option>`).join("");
   if (!(S.filter.real in reals)) S.filter.real = "";
   rsel.value = S.filter.real;
 }
@@ -185,7 +194,6 @@ function sortValue(t, key) {
     case "title": return F.titleOf(t).toLowerCase();
     case "real": return F.realClass(t) < 0 ? null : F.realClass(t);
     case "claimed": return t.claimed ? t.claimed.toLowerCase() : null;
-    case "cutoff_khz": return F.top(t);
     case "path": return t.path.toLowerCase();
     default: {
       const v = t[key];
@@ -212,61 +220,61 @@ function sortRows(rows) {
 
 function applyView() {
   S.rows = sortRows(S.tracks.filter(matches));
-  const max = reach(S.rows, S.spectra);
-  if (max !== S.reach) { S.reach = max; S.small.clear(); }
   renderList();
-  if (!S.rows.some((t) => t.id === S.selected)) select(S.rows[0]?.id ?? null, { scroll: true });
-  $("shown-count").textContent = S.rows.length === S.tracks.length ? "" : `${S.rows.length} of ${S.tracks.length}`;
-  renderTicked();
+  pulsar.setData(S.rows, S.spectra);
+  renderAxis();
+  if (!S.rows.some((t) => t.id === S.selected)) {
+    select(S.rows[0]?.id ?? null, { scroll: true });
+  } else {
+    pulsar.setSelected(S.selected);
+  }
+  $("pulsar-empty").hidden = S.rows.length > 0;
+  $("pulsar-empty").textContent = S.tracks.length
+    ? "No track matches the filters."
+    : "Spectra appear here once a folder is scanned.";
+  $("shown-count").textContent = S.tracks.length
+    ? (S.rows.length === S.tracks.length ? `${S.tracks.length} tracks` : `${S.rows.length} of ${S.tracks.length}`)
+    : "";
+  updateView();
 }
 
 // ---------------------------------------------------------------- list
 
 function renderHead() {
-  const [first, desc] = S.sort[0] || [];
+  const primary = S.sort[0] || [];
   $("thead-row").innerHTML = COLS.map((c) => {
-    const style = c.width ? ` style="width:${c.width}px"` : "";
-    const cls = [c.cls, c.num ? "number" : ""].filter(Boolean).join(" ");
+    const style = c.width ? ` style="width:${c.width}"` : "";
+    const cls = [c.cls, c.num ? "num" : ""].filter(Boolean).join(" ");
     if (c.key === "check") {
-      return `<th scope="col"${style}><input class="look-check" type="checkbox" id="check-all" aria-label="Tick every listed track"></th>`;
-    }
-    if (c.key === "sound") {
-      const hint = S.reach > 24 ? ` title="Even up to 24 kHz, then narrower up to ${S.reach}"` : "";
-      return `<th scope="col" class="${cls}"${style}${hint}>Sound, 0 to ${S.reach} kHz</th>`;
+      return `<th class="check" scope="col"${style}><input type="checkbox" id="check-all" aria-label="Tick every listed track"></th>`;
     }
     const key = c.sortKey || c.key;
-    const on = first === key;
-    const aria = on ? ` aria-sort="${desc ? "descending" : "ascending"}"` : "";
-    const hint = c.hint ? ` title="${c.hint}"` : "";
-    return `<th scope="col" class="${cls}"${style}${aria}><button type="button" data-sort="${key}"${hint}>${c.label}${on ? ICON(desc ? "down" : "up") : ""}</button></th>`;
+    const on = primary[0] === key;
+    const aria = on ? ` aria-sort="${primary[1] ? "descending" : "ascending"}"` : "";
+    const icon = on ? ICON(primary[1] ? "down" : "up") : "";
+    return `<th scope="col" class="${cls}"${style}${aria}><button type="button" data-sort="${key}">${c.label}${icon}</button></th>`;
   }).join("");
   syncCheckAll();
 }
 
-const none = '<span class="look-muted">–</span>';
-
-function small(t) {
-  if (!S.small.has(t.id)) S.small.set(t.id, drawSmall(t, S.spectra[t.id], S.reach));
-  return S.small.get(t.id);
-}
-
 function cell(t, c) {
   switch (c.key) {
-    case "check": return `<td><input class="look-check" type="checkbox" data-check="${t.id}" ${S.checked.has(t.id) ? "checked" : ""} aria-label="Tick ${F.esc(F.titleOf(t))}"></td>`;
-    case "catno": return `<td class="look-muted ${c.cls}">${S.cat.get(t.id)}</td>`;
+    case "check": return `<td class="check"><input type="checkbox" data-check="${t.id}" ${S.checked.has(t.id) ? "checked" : ""} aria-label="Tick ${F.esc(F.titleOf(t))}"></td>`;
+    case "catno": return `<td class="catno">${S.cat.get(t.id)}</td>`;
+    case "verdict": return `<td>${F.verdictTag(t.verdict)}</td>`;
     case "title": {
-      const mark = S.playing === t.id ? ICON("playing", "playing") : "";
-      const by = t.artist ? `<span class="by look-muted">${F.esc(t.artist)}</span>` : "";
+      const mark = S.playing === t.id ? `<svg class="playing-mark" aria-label="playing"><use href="/static/icons.svg#play"/></svg>` : "";
+      const by = t.artist ? `<span class="by">${F.esc(t.artist)}</span>` : "";
       return `<td class="title" title="${F.esc(t.path)}">${F.esc(F.titleOf(t))}${mark}${by}</td>`;
     }
-    case "artist": case "album": return `<td class="look-muted ${c.cls}" title="${F.esc(t[c.key])}">${F.esc(t[c.key])}</td>`;
-    case "verdict": return `<td>${F.verdict(t)}</td>`;
-    case "claimed": return `<td title="${F.esc(F.claimedInFull(t))}">${F.esc(F.claimed(t)) || none}</td>`;
-    case "real": return `<td class="${c.cls}" title="${F.esc(F.found(t))}">${F.esc(F.found(t).replace(/ kb\/s$/, "")) || none}</td>`;
-    case "sound": return `<td class="${c.cls}">${small(t)}</td>`;
-    case "cutoff_khz": return `<td class="number ${c.cls}">${F.blank(F.top(t)) ? none : F.top(t).toFixed(1)}</td>`;
-    case "dr": return `<td class="number ${c.cls}">${F.blank(t.dr) ? none : Math.round(t.dr)}</td>`;
-    default: return `<td class="number">${F.duration(t.duration) || none}</td>`;
+    case "real": return `<td class="col-real">${F.qcode(t)}<span class="qlabel${F.realClass(t) < 0 ? " dim" : ""}">${F.esc(F.realLabel(t))}</span></td>`;
+    case "cutoff_khz": return `<td class="num col-cutoff">${F.blank(t.cutoff_khz) ? '<span class="dim">none</span>' : t.cutoff_khz.toFixed(1)}</td>`;
+    case "dr": return `<td class="num col-dr">${F.blank(t.dr) ? "" : Math.round(t.dr)}</td>`;
+    case "duration": return `<td class="num">${F.duration(t.duration)}</td>`;
+    case "artist": return `<td class="col-wide" title="${F.esc(t.artist)}">${F.esc(t.artist)}</td>`;
+    case "album": return `<td class="col-wide dim" title="${F.esc(t.album)}">${F.esc(t.album)}</td>`;
+    case "claimed": return `<td title="${F.esc(t.claimed)}">${F.esc(t.claimed)}</td>`;
+    default: return `<td title="${F.esc(t[c.key])}">${F.esc(t[c.key])}</td>`;
   }
 }
 
@@ -277,37 +285,34 @@ function rowHTML(t) {
 function renderList() {
   renderHead();
   $("tbody").innerHTML = S.rows.map(rowHTML).join("");
-  renderPage();
+  renderEmpty();
 }
 
-// What the page shows when there is no track to open, and which parts of it are there.
-function renderPage() {
+function renderEmpty() {
+  const el = $("empty");
+  $("work").classList.toggle("bare", !S.tracks.length);
   const st = S.state;
-  const any = S.tracks.length > 0, rows = S.rows.length > 0;
-  $("filters").hidden = !any;
-  $("table-wrap").hidden = !rows;
-  let title = "", html = "";
-  const open = (word) => `<button type="button" class="look-button main" data-act="open">${word}</button>`;
-  if (!st || rows) {
-    // the open track says it, see showDetail
+  let html = "";
+  if (!st) {
+    html = "";
   } else if (!st.roots.length) {
-    title = "No folder yet";
-    html = `<p>Open a folder of music: musicheck reads every file, finds where its sound really stops, and compares that with what the file claims to be. A folder opened once opens again in a second.</p>${open("Open a folder…")}`;
-  } else if (!any && (st.scan.running || (S.gen < 0 && !st.scan.error))) {
-    title = `Checking ${base(st.roots[0])}`;
-    html = "<p>Each file is read once, about a second for a track. The list appears when all of them are done. Files that were already checked are not read again.</p>";
-  } else if (!any && st.scan.error) {
-    title = `Nothing to show for ${base(st.roots[0])}`;
-  } else if (!any) {
-    title = `No music in ${base(st.roots[0])}`;
-    html = `<p>musicheck looks for MP3, FLAC, AAC and ALAC, Opus, Vorbis, WAV, AIFF, WavPack, APE and WMA files, in this folder and in the folders inside it.</p>${open("Open another folder…")}`;
-  } else {
-    title = "No such track";
-    html = '<p>No track of this folder has this verdict, format, quality and these words together.</p><button type="button" class="look-button" data-act="clear-filters">Show every track</button>';
+    html = `<h3>Open a folder of music</h3>
+      <p>musicheck decodes every file, finds where its sound really stops, and compares that with what the format claims: a FLAC made from an MP3, a 320 kbps file re-encoded from 128 kbps, a hi-res file upsampled from a CD. Measurements are cached, so reopening a folder takes a second.</p>
+      <button type="button" class="btn" data-act="open">${ICON("folder")}<span>Open folder</span></button>`;
+  } else if (!S.tracks.length && st.scan.running) {
+    html = `<h3>Measuring the folder</h3>
+      <p>Each file is decoded once, about a second per track on each core. The list fills in when the scan ends; files already measured come from the cache.</p>`;
+  } else if (!S.tracks.length && S.gen >= 0) {
+    html = `<h3>No audio files here</h3>
+      <p>musicheck looks for MP3, FLAC, AAC and ALAC, Opus, Vorbis, WAV, AIFF, WavPack, APE and WMA files in this folder and its sub-folders.</p>
+      <button type="button" class="btn" data-act="open">${ICON("folder")}<span>Open another folder</span></button>`;
+  } else if (S.tracks.length && !S.rows.length) {
+    html = `<h3>No track matches</h3>
+      <p>Nothing in this folder fits the current verdict, format, quality and search filters.</p>
+      <button type="button" class="btn" data-act="clear-filters">Clear filters</button>`;
   }
-  $("empty").innerHTML = html;
-  $("empty").hidden = !html;
-  if (!rows) showTitle("", title, "");
+  el.innerHTML = html;
+  el.hidden = !html;
 }
 
 function rowEl(id) {
@@ -328,6 +333,17 @@ function scrollToRow(id) {
   else if (bottom > wrap.scrollTop + wrap.clientHeight) wrap.scrollTop = bottom - wrap.clientHeight;
 }
 
+function updateView() {
+  const wrap = $("table-wrap");
+  const first = $("tbody").firstElementChild;
+  if (!first) { pulsar.setView(0, -1); return; }
+  const h = first.offsetHeight || 33;
+  const head = wrap.querySelector("thead").offsetHeight;
+  const a = Math.floor(wrap.scrollTop / h);
+  const b = Math.min(S.rows.length - 1, Math.floor((wrap.scrollTop + wrap.clientHeight - head) / h) - 1);
+  pulsar.setView(a, Math.max(a, b));
+}
+
 // ---------------------------------------------------------------- selection
 
 async function select(id, { scroll = false, force = false } = {}) {
@@ -338,13 +354,13 @@ async function select(id, { scroll = false, force = false } = {}) {
   rowEl(id)?.setAttribute("aria-selected", "true");
   if (id) $("table-wrap").setAttribute("aria-activedescendant", `r-${id}`);
   if (scroll) scrollToRow(id);
+  pulsar.setSelected(id);
   if (!$("organize").hidden) return;
   await showDetail(id);
 }
 
 function moveSelection(delta) {
   if (!S.rows.length) return;
-  $("table-wrap").focus({ preventScroll: true });   // the ring shows which row the keys move
   const i = S.rows.findIndex((t) => t.id === S.selected);
   const j = Math.min(S.rows.length - 1, Math.max(0, (i < 0 ? 0 : i + delta)));
   select(S.rows[j].id, { scroll: true });
@@ -354,20 +370,19 @@ function toggleCheck(id, on) {
   if (on ?? !S.checked.has(id)) S.checked.add(id); else S.checked.delete(id);
   const box = document.querySelector(`input[data-check="${id}"]`);
   if (box) box.checked = S.checked.has(id);
-  renderTicked();
+  renderSelbar();
 }
 
 function visibleChecked() {
   return S.rows.filter((t) => S.checked.has(t.id)).map((t) => t.id);
 }
 
-function renderTicked() {
+function renderSelbar() {
   const n = visibleChecked().length;
-  const left = S.checked.size - n;
-  $("ticked").hidden = S.checked.size === 0;
-  $("sel-organize").hidden = n === 0;
-  $("sel-organize").textContent = n === 1 ? "Move the ticked one…" : `Move the ${n} ticked…`;
-  $("ticked-hidden").textContent = left ? `${left} ticked, not shown` : "";
+  const hidden = S.checked.size - n;
+  $("selbar").hidden = n === 0;
+  $("sel-count").textContent = `${n} track${n === 1 ? "" : "s"} ticked` +
+    (hidden > 0 ? ` (${hidden} more hidden by the filters, left out)` : "");
   syncCheckAll();
 }
 
@@ -379,19 +394,15 @@ function syncCheckAll() {
   box.indeterminate = shown > 0 && shown < S.rows.length;
 }
 
-// ---------------------------------------------------------------- open track
-
-function showTitle(name, lead, rest) {
-  $("title-name").textContent = name;
-  $("title-lead").textContent = name ? ` ${lead}` : lead;
-  $("title-rest").textContent = rest;
-}
+// ---------------------------------------------------------------- detail
 
 async function showDetail(id) {
+  const el = $("detail");
   if (!id) {
+    const why = !S.tracks.length ? "" : S.rows.length ? "Select a track to see why it got its verdict."
+      : "No track matches the filters, so none is selected.";
+    el.innerHTML = `<div class="blank">${why}</div>`;
     S.detail = null;
-    $("detail").hidden = $("track-actions").hidden = true;
-    renderPage();
     return;
   }
   let d = S.details.get(id);
@@ -399,10 +410,7 @@ async function showDetail(id) {
     try {
       d = await api.track(id);
     } catch (err) {
-      if (S.selected !== id) return;
-      S.detail = null;
-      $("detail").hidden = $("track-actions").hidden = true;
-      showTitle(F.titleOf(S.byId.get(id)), "cannot be shown", err.message);
+      if (S.selected === id) el.innerHTML = `<div class="blank">${F.esc(err.message)}</div>`;
       return;
     }
     S.details.set(id, d);
@@ -412,72 +420,74 @@ async function showDetail(id) {
   renderDetail(d);
 }
 
-function facts(title, rows) {
-  const said = rows.filter(([, v]) => !F.blank(v));
-  return `<h2 class="look-section">${title}</h2>` + (said.length
-    ? `<dl class="look-facts">${said.map(([k, v, code]) => `<dt>${k}</dt><dd${code ? ' class="look-code"' : ""}>${F.esc(v)}</dd>`).join("")}</dl>`
-    : '<div class="look-muted">None</div>');
+function dataRows(rows) {
+  return rows.filter(([, v]) => !F.blank(v))
+    .map(([k, v, mono]) => `<dt>${k}</dt><dd${mono ? ' class="mono"' : ""}>${F.esc(v)}</dd>`).join("");
 }
 
 function renderDetail(d) {
-  const t = d.track;
-  const told = F.story(t, d.issues);
-  const others = d.issues.filter((i) => i !== told.main && i.code !== "TOO_QUIET");
-  showTitle(F.titleOf(t), told.lead, told.rest);
-  $("title-name").title = [F.titleOf(t), t.artist].filter(Boolean).join(", ");
-  $("detail").hidden = $("track-actions").hidden = false;
-
-  const drawn = d.spectrum.db.length > 0;
-  $("chart").toggleAttribute("hidden", !drawn);
-  $("unreadable").hidden = drawn;
-  $("unreadable").innerHTML = drawn ? "" : `<li>${ICON("alert")}<div>No sound could be read from this file.
-    <small>It may be damaged or only partly downloaded: get it again.</small><small>${F.esc(told.main?.message || "")}</small></div></li>`;
-
-  const wrong = (t.verdict === "FAKE" || t.verdict === "SUSPECT") && F.realClass(t) >= 0 ? ` class="v-${t.verdict}"` : "";
-  const line = [["Claimed", F.claimedInFull(t)], ["Found", F.found(t), wrong], ["Range", F.blank(t.dr) ? "" : `DR ${Math.round(t.dr)}`], ["Size", F.mb(t.size_mb), ' class="size"']];
-  $("facts").innerHTML = line.filter(([, v]) => v).map(([k, v, c = ""]) => `<span${c}><span>${k}</span>${F.esc(v)}</span>`).join("") +
-    `<button type="button" class="look-link" id="more-btn" aria-expanded="${S.more}" aria-controls="more"></button>`;
-  renderMore(d, others);
-  syncMore(others.length);
-  if (drawn) drawTrack($("chart"), $("tip"), d);
-  syncPlayer();
-}
-
-function syncMore(others = S.others) {
-  S.others = others;
-  $("more").hidden = !S.more;
-  const rest = "tags, signal and file";
-  $("more-btn").setAttribute("aria-expanded", S.more);
-  $("more-btn").textContent = S.more ? `Hide ${rest}` : others ? `${F.plural(others, "more finding")}, ${rest}` : F.cap(rest);
-}
-
-function renderMore(d, others) {
   const t = d.track, x = d.extra;
+  const say = F.sentence(t, d.issues);
+  const sub = [t.artist, t.album, t.year].filter(Boolean).join(" · ") || t.folder;
+  const playingThis = S.playing === t.id && !audio.paused;
   const bits = t.bits ? `${t.bits} bit${t.eff_bits && t.eff_bits !== t.bits ? `, ${t.eff_bits} used` : ""}` : "";
   const encoder = [t.encoder, x.lame_vbr_quality != null ? `V${x.lame_vbr_quality}` : ""].filter(Boolean).join(" ");
+  const reasons = (d.issues || []).filter((i) => !(i.level === t.verdict && say.text.startsWith(i.message.slice(0, 1).toUpperCase() + i.message.slice(1))));
   const ref = d.spectrum.reference_khz;
-  const findings = others.map((i) => `<li>${i.level === "INFO" ? "" : `<span class="v-${i.level}">${F.VERDICT_WORD[i.level]}:</span> `}${F.esc(i.level === "INFO" ? F.cap(i.message) : i.message)}.</li>`).join("");
-  $("more").innerHTML = `
-    ${findings ? `<h2 class="look-section">Also found</h2><ul class="findings">${findings}</ul>` : ""}
-    <div class="more-parts">
-      <div>${facts("Quality", [
-        ["Stops at", t.verdict === "ERROR" ? "" : t.cutoff_khz ? F.khz(t.cutoff_khz) : "nothing is cut"],
-        ["Should reach", F.khz(ref)], ["Encoder", encoder],
-        ["LAME low-pass", F.khz(t.lowpass_khz)], ["Bitrate", t.mode]])}</div>
-      <div>${facts("Signal", [
-        ["Sample rate", F.rate(t.sample_rate)], ["Bit depth", bits],
-        ["Channels", t.channels === 1 ? "1, mono" : t.channels === 2 ? "2, stereo" : t.channels],
-        ["Peak", F.db(t.peak_db, 2)], ["RMS", F.db(t.rms_db)],
+  const refNote = { expected: "", lossless: " (lossless floor)", "hi-res": " (hi-res floor)" }[d.spectrum.reference_label] ?? "";
+  const issues = reasons.map((i) =>
+    `<li><span class="lvl lvl-${i.level}">${i.level === "INFO" ? "NOTE" : i.level}</span><span>${F.esc(i.message)}</span></li>`).join("");
+  $("detail").innerHTML = `
+    <div class="d-head">
+      <span class="d-cat" aria-label="Catalogue number ${S.cat.get(t.id)}">${S.cat.get(t.id)}</span>
+      <div class="d-id">
+        <div class="d-title">${F.esc(F.titleOf(t))}</div>
+        <div class="d-sub">${F.esc(sub)}</div>
+      </div>
+      <div class="d-actions">
+        <button type="button" class="btn listen${playingThis ? " playing" : ""}" id="listen" title="Play or pause (Space)">
+          <span class="lbl">${ICON(playingThis ? "pause" : "play")}<span>${playingThis ? "Pause" : "Listen"}</span></span>
+          <span class="time" id="listen-time">${F.duration(t.duration)}</span><i class="end" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="btn small ghost" id="reveal" title="Show in the file manager">${ICON("reveal")}<span>Reveal</span></button>
+        <button type="button" class="btn small ghost" id="copy-path" title="Copy the full path">${ICON("copy")}<span>Copy path</span></button>
+        <button type="button" class="btn small" id="move-one" title="Move or copy this track">${ICON("move")}<span>Move…</span></button>
+      </div>
+      <p class="d-say"><b class="v-${t.verdict}">${F.esc(say.lead)}</b> ${F.esc(say.text)}</p>
+      <div class="d-seek" ${S.playing === t.id ? "" : "hidden"}>
+        <input type="range" class="seek" id="seek" min="0" max="1000" value="0" aria-label="Position">
+        <span class="t" id="seek-time"></span>
+      </div>
+    </div>
+    <div class="d-chart">
+      <div class="panel-line"><h3 class="caps">Average spectrum <span class="dim">kHz · dB</span></h3><span class="readval" id="readval">${t.cutoff_khz ? `cutoff ${F.khz(t.cutoff_khz)}` : "no cutoff"}</span></div>
+      <svg id="chart" role="img"></svg>
+    </div>
+    <div class="d-data">
+      ${d.has_cover ? `<img class="d-cover" src="${api.coverUrl(t.id)}" alt="Cover of ${F.esc(t.album || F.titleOf(t))}">` : ""}
+      ${issues ? `<h3 class="caps">Other findings</h3><ul class="issues">${issues}</ul>` : ""}
+      <h3 class="caps">Quality</h3>
+      <dl>${dataRows([
+        ["Claimed", t.claimed], ["Real", F.realLabel(t)], ["Cutoff", t.cutoff_khz ? F.khz(t.cutoff_khz) : "none: full band"],
+        ["Expected", ref ? `≥ ${F.khz(ref)}${refNote}` : ""], ["Encoder", encoder],
+        ["LAME low-pass", F.khz(t.lowpass_khz)], ["Mode", t.mode]])}</dl>
+      <h3 class="caps">Signal</h3>
+      <dl>${dataRows([
+        ["Sample rate", F.rate(t.sample_rate)], ["Bit depth", bits], ["Channels", t.channels === 1 ? "1, mono" : t.channels === 2 ? "2, stereo" : t.channels],
+        ["Dynamic range", F.blank(t.dr) ? "" : `DR ${Math.round(t.dr)}`], ["Peak", F.db(t.peak_db, 2)], ["RMS", F.db(t.rms_db)],
         ["Clipped", F.blank(t.clip_pct) ? "" : `${t.clip_pct} %`], ["Side / mid", F.db(t.stereo_db)],
-        ["Errors", t.decode_errors ? `${t.decode_errors} while reading` : ""]])}</div>
-      <div>${d.has_cover ? `<img class="cover" src="${api.coverUrl(t.id)}" alt="Cover of ${F.esc(t.album || F.titleOf(t))}">` : ""}${facts("Tags", [
-        ["Title", t.title], ["Artist", t.artist], ["Album", t.album], ["Track", t.track], ["Year", t.year],
-        ["Genre", t.genre], ["BPM", t.bpm], ["Key", t.key]])}</div>
-      <div>${facts("File", [
-        ["Format", t.format], ["Codec", t.codec], ["Size", F.mb(t.size_mb)], ["Time", F.duration(t.duration)],
-        ["Folder", t.folder === "." ? "" : t.folder, true], ["File", t.file, true]])}
-        <button type="button" class="look-link" id="copy-path" title="Copy the full path">Copy the path</button></div>
+        ["Decode errors", t.decode_errors ? String(t.decode_errors) : ""]])}</dl>
+      <h3 class="caps">Tags</h3>
+      <dl>${dataRows([["Artist", t.artist], ["Album", t.album], ["Title", t.title], ["Track", t.track], ["Year", t.year],
+        ["Genre", t.genre], ["BPM", t.bpm], ["Key", t.key]]) || "<dt>None</dt><dd></dd>"}</dl>
+      <h3 class="caps">File</h3>
+      <dl>${dataRows([["Format", t.format], ["Codec", t.codec], ["Size", F.mb(t.size_mb)], ["Duration", F.duration(t.duration)],
+        ["Folder", t.folder === "." ? "" : t.folder, true], ["File", t.file, true]])}</dl>
     </div>`;
+  renderChart($("chart"), $("readval"), d);
+  chartObserver.disconnect();
+  chartObserver.observe($("chart"));
+  syncPlayer();
 }
 
 // ---------------------------------------------------------------- player
@@ -502,7 +512,7 @@ function playError(err) {
   if (err && err.name === "AbortError") return;
   const t = S.byId.get(S.playing);
   const what = t ? `${t.format || t.ext} file` : "file";
-  say(`This ${what} cannot be played here: the system may lack the GStreamer decoder for it.`, true);
+  toast(`This ${what} cannot be played here. The system may lack a GStreamer decoder for it.`, true);
   const was = S.playing;
   S.playing = null;
   refreshRow(was);
@@ -511,14 +521,26 @@ function playError(err) {
 
 function syncPlayer() {
   const t = S.detail?.track;
-  if (!t) return;
+  const btn = $("listen");
+  if (!t || !btn) return;
   const mine = S.playing === t.id;
-  $("listen").textContent = mine && !audio.paused ? "Pause" : "Play";
-  $("position").hidden = !mine;
-  if (!mine) return;
-  const seek = $("seek");
-  if (audio.duration && !seek.matches(":active")) seek.value = Math.round((1000 * audio.currentTime) / audio.duration);
-  $("seek-time").textContent = `${F.duration(audio.currentTime)} of ${F.duration(audio.duration || t.duration)}`;
+  const on = mine && !audio.paused;
+  btn.classList.toggle("playing", on);
+  btn.querySelector(".lbl").innerHTML = `${ICON(on ? "pause" : "play")}<span>${on ? "Pause" : "Listen"}</span>`;
+  const seekRow = document.querySelector(".d-seek");
+  if (seekRow) seekRow.hidden = !mine;
+  if (mine && audio.duration) {
+    const p = audio.currentTime / audio.duration;
+    const seek = $("seek");
+    if (seek && !seek.matches(":active")) {
+      seek.value = Math.round(p * 1000);
+      seek.style.setProperty("--p", `${(p * 100).toFixed(2)}%`);
+    }
+    $("seek-time").textContent = `${F.duration(audio.currentTime)} / ${F.duration(audio.duration)}`;
+    $("listen-time").textContent = F.duration(audio.currentTime);
+  } else {
+    $("listen-time").textContent = F.duration(t.duration);
+  }
 }
 
 for (const ev of ["play", "pause", "timeupdate", "ended", "loadedmetadata"]) audio.addEventListener(ev, syncPlayer);
@@ -538,11 +560,10 @@ async function openFolder() {
     if (!path) return;
     S.selected = null;
     S.checked.clear();
-    renderTicked();
+    renderSelbar();
     S.state = await api.open(path);
     S.gen = -1;
     S.tracks = []; S.rows = [];
-    renderFilters();
     applyView();
     showDetail(null);
     poll();
@@ -572,7 +593,7 @@ async function copyPath(t) {
     document.execCommand("copy");
     area.remove();
   }
-  say("Path copied");
+  toast("Path copied");
 }
 
 // ---------------------------------------------------------------- organize
@@ -588,32 +609,24 @@ function openOrganize(ids) {
   if (!ids.length) return;
   S.organizeIds = ids;
   const n = ids.length;
-  $("org-title").innerHTML = n === 1 ? `<span>Move or copy </span><span class="name">${F.esc(F.titleOf(S.byId.get(ids[0])))}</span>` : `Move or copy ${n} tracks`;
+  $("org-title").textContent = n === 1 ? `Move or copy “${F.titleOf(S.byId.get(ids[0]))}”` : `Move or copy ${n} tracks`;
   if (!$("org-dest").value) $("org-dest").value = suggestDest();
   $("org-browse").hidden = !DESKTOP;
-  hidePlan();
-  planError("");
-  $("list-page").hidden = true;
+  $("org-plan").hidden = true;
+  $("org-note").textContent = "Nothing moves until you confirm the plan.";
+  $("org-note").classList.remove("err");
+  $("org-result").textContent = "";
+  $("detail").hidden = true;
   $("organize").hidden = false;
+  $("work").classList.add("organizing");
   $("org-dest").focus();
 }
 
 function closeOrganize() {
   $("organize").hidden = true;
-  $("list-page").hidden = false;
+  $("work").classList.remove("organizing");
+  $("detail").hidden = false;
   showDetail(S.selected);
-  scrollToRow(S.selected);
-}
-
-// One main button at a time: the plan first, then the move itself.
-function hidePlan() {
-  $("org-plan").hidden = $("org-trouble").hidden = true;
-  $("org-preview").classList.add("main");
-}
-
-function planError(message) {
-  $("org-error").textContent = message;
-  $("org-error").hidden = !message;
 }
 
 function orgRequest() {
@@ -633,33 +646,32 @@ const PAST = { move: "moved", copy: "copied", link: "linked", hardlink: "hard-li
 async function previewPlan(ev) {
   ev?.preventDefault();
   const req = orgRequest();
-  planError("");
+  const note = $("org-note");
+  note.classList.remove("err");
+  note.textContent = "Planning…";
   try {
     const plan = await api.plan(req);
     const dest = req.dest.replace(/\/+$/, "");
     const rel = (p) => (p.startsWith(`${dest}/`) ? p.slice(dest.length + 1) : p);
+    const base = (p) => p.split("/").pop();
     $("plan-list").innerHTML = plan.moves.map((m) => `
-      <tr${m.skip ? ' class="skip"' : ""}><td title="${F.esc(m.src)}">${F.esc(base(m.src))}</td>
-      <td title="${F.esc(m.dst)}">${m.skip ? `left where it is: ${F.esc(m.skip)}` : F.esc(rel(m.dst))}</td></tr>`).join("");
+      <div class="plan-row${m.skip ? " skip" : ""}"><span title="${F.esc(m.src)}">${F.esc(base(m.src))}</span><span class="arrow">${ICON("arrow")}</span>
+      <span title="${F.esc(m.dst)}">${m.skip ? `<span class="why">skipped: ${F.esc(m.skip)}</span>` : F.esc(rel(m.dst))}</span></div>`).join("");
     const skipped = plan.moves.length - plan.todo;
-    $("plan-sum").textContent = `${F.plural(plan.todo, "file")} will be ${PAST[plan.mode]} into ${dest}` +
-      (skipped ? `, ${skipped} left where ${skipped === 1 ? "it is" : "they are"}` : "");
-    $("org-apply").textContent = `${VERB[plan.mode]} ${F.plural(plan.todo, "file")}`;
+    $("plan-sum").textContent = `${plan.todo} file${plan.todo === 1 ? "" : "s"} will be ${PAST[plan.mode]} into ${dest}` +
+      (skipped ? `, ${skipped} skipped` : "") + ".";
+    $("org-apply-label").textContent = `${VERB[plan.mode]} ${plan.todo} file${plan.todo === 1 ? "" : "s"}`;
     $("org-apply").disabled = plan.todo === 0;
-    $("org-trouble").hidden = true;
-    $("org-preview").classList.remove("main");
+    $("org-apply").classList.toggle("danger", plan.mode === "move");
     $("org-plan").hidden = false;
     $("org-apply").scrollIntoView({ block: "nearest" });
+    note.textContent = "Check the plan, then confirm.";
     S.lastPlan = JSON.stringify(req);
   } catch (err) {
-    hidePlan();
-    planError(`${F.cap(err.message)}.`);
+    note.textContent = err.message;
+    note.classList.add("err");
+    $("org-plan").hidden = true;
   }
-}
-
-function moveTrouble(text, details = []) {
-  $("org-trouble").innerHTML = `<li>${ICON("alert")}<div>${F.esc(text)}${details.map((e) => `<small>${F.esc(e)}</small>`).join("")}</div></li>`;
-  $("org-trouble").hidden = false;
 }
 
 async function applyPlan() {
@@ -667,31 +679,58 @@ async function applyPlan() {
   if (JSON.stringify(req) !== S.lastPlan) { previewPlan(); return; }
   const btn = $("org-apply");
   btn.disabled = true;
+  btn.classList.add("busy");
   try {
     const res = await api.apply(req);
     localStorage.setItem("musicheck.dest", req.dest);
-    const done = `${F.plural(res.done, "file")} ${PAST[res.mode]}`;
+    const msg = `${res.done} file${res.done === 1 ? "" : "s"} ${PAST[res.mode]}` +
+      (res.errors.length ? `, ${res.errors.length} failed: ${res.errors.slice(0, 3).join("; ")}` : ".");
+    $("org-result").textContent = msg;
+    $("org-result").classList.toggle("err", res.errors.length > 0);
+    toast(msg, res.errors.length > 0);
     if (req.mode === "move") for (const id of req.ids) S.checked.delete(id);
-    renderTicked();
-    if (res.errors.length) {
-      moveTrouble(`${done}, ${res.errors.length} could not be.`, res.errors.length > 5 ? [...res.errors.slice(0, 5), `and ${res.errors.length - 5} more`] : res.errors);
-    } else {
-      say(done);
-      closeOrganize();
-    }
+    renderSelbar();
+    $("org-plan").hidden = res.errors.length === 0;
+    if (!res.errors.length) setTimeout(closeOrganize, 900);
     poll();
   } catch (err) {
-    moveTrouble(`${F.cap(err.message)}.`);
+    $("org-result").textContent = err.message;
+    $("org-result").classList.add("err");
   } finally {
     btn.disabled = false;
+    btn.classList.remove("busy");
   }
 }
 
 // ---------------------------------------------------------------- wiring
 
+const pulsar = new Pulsar($("pulsar"), {
+  onSelect: (id) => select(id, { scroll: true }),
+  onHover: (h) => {
+    const tip = $("pulsar-tip");
+    if (!h) { tip.hidden = true; return; }
+    const t = h.row;
+    tip.innerHTML = `<span class="t">${S.cat.get(t.id)} · ${F.esc(F.titleOf(t))}</span>
+      <span class="s">${F.esc(t.artist || t.folder)}</span>
+      <span class="v">${F.verdictTag(t.verdict)}<span class="s">${t.cutoff_khz ? `stops at ${F.khz(t.cutoff_khz)}` : "full band"}</span></span>`;
+    tip.hidden = false;
+    const plot = $("pulsar-plot");
+    const left = Math.min(plot.clientWidth - tip.offsetWidth - 8, Math.max(8, h.x));
+    const top = h.y - tip.offsetHeight - 10 < 4 ? h.y + 12 : h.y - tip.offsetHeight - 10;
+    tip.style.left = `${left}px`;
+    tip.style.top = `${top}px`;
+  },
+});
+
+function renderAxis() {
+  const ticks = pulsar.ticks();
+  $("pulsar-axis").innerHTML = ticks.map(({ k, frac }) => `<span style="left:${(frac * 100).toFixed(2)}%">${k}</span>`).join("");
+  const top = ticks[ticks.length - 1].k;
+  $("pulsar-scale").textContent = top > 24 ? `0 – 24 kHz, then to ${top}` : "0 – 24 kHz";
+}
+renderAxis();
+
 $("folder-btn").addEventListener("click", openFolder);
-$("folders").addEventListener("click", (e) => { if (e.target.closest("button")) openFolder(); });
-$("scan-trouble").addEventListener("click", (e) => { if (e.target.closest("button")) rescan(); });
 $("rescan").addEventListener("click", rescan);
 $("search").addEventListener("input", (e) => {
   S.filter.q = e.target.value.trim().toLowerCase();
@@ -702,7 +741,6 @@ $("real-filter").addEventListener("change", (e) => { S.filter.real = e.target.va
 $("verdict-nav").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-v]");
   if (!b || b.disabled) return;
-  if (!$("organize").hidden) closeOrganize();
   S.filter.verdict = b.dataset.v;
   renderFilters();
   applyView();
@@ -725,7 +763,7 @@ $("thead-row").addEventListener("change", (e) => {
   const on = e.target.checked;
   for (const t of S.rows) if (on) S.checked.add(t.id); else S.checked.delete(t.id);
   for (const box of document.querySelectorAll("input[data-check]")) box.checked = S.checked.has(box.dataset.check);
-  renderTicked();
+  renderSelbar();
 });
 
 $("tbody").addEventListener("click", (e) => {
@@ -738,6 +776,8 @@ $("tbody").addEventListener("dblclick", (e) => {
   const tr = e.target.closest("tr[data-id]");
   if (tr && !e.target.closest("input")) play(tr.dataset.id);
 });
+$("table-wrap").addEventListener("scroll", updateView, { passive: true });
+new ResizeObserver(updateView).observe($("table-wrap"));
 
 $("empty").addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
@@ -750,39 +790,43 @@ $("empty").addEventListener("click", (e) => {
   }
 });
 
-$("listen").addEventListener("click", () => play(S.selected));
-$("reveal").addEventListener("click", () => api.reveal(S.selected).catch(fail));
-$("move-one").addEventListener("click", () => openOrganize([S.selected]));
 $("detail").addEventListener("click", (e) => {
+  const t = S.detail?.track;
+  if (!t) return;
   const id = e.target.closest("button")?.id;
-  if (id === "more-btn") { S.more = !S.more; syncMore(); }
-  if (id === "copy-path") copyPath(S.detail.track);
+  if (id === "listen") play(t.id);
+  if (id === "reveal") api.reveal(t.id).catch(fail);
+  if (id === "copy-path") copyPath(t);
+  if (id === "move-one") openOrganize([t.id]);
 });
-$("seek").addEventListener("input", (e) => {
-  if (audio.duration) audio.currentTime = (e.target.value / 1000) * audio.duration;
+$("detail").addEventListener("input", (e) => {
+  if (e.target.id === "seek" && audio.duration) {
+    audio.currentTime = (e.target.value / 1000) * audio.duration;
+    e.target.style.setProperty("--p", `${e.target.value / 10}%`);
+  }
 });
-// The drawing follows the size of the window.
+// Redraw the chart whenever its own box changes (window size, seek row shown or hidden).
 let chartTimer;
-new ResizeObserver(() => {
+const chartObserver = new ResizeObserver(() => {
   clearTimeout(chartTimer);
-  chartTimer = setTimeout(() => { if (S.detail?.spectrum.db.length && $("chart").clientWidth) drawTrack($("chart"), $("tip"), S.detail); }, 40);
-}).observe($("chart"));
+  chartTimer = setTimeout(() => { if (S.detail && $("chart")) renderChart($("chart"), $("readval"), S.detail); }, 40);
+});
 
 $("sel-organize").addEventListener("click", () => openOrganize(visibleChecked()));
 $("sel-clear").addEventListener("click", () => {
   S.checked.clear();
   for (const box of document.querySelectorAll("input[data-check]")) box.checked = false;
-  renderTicked();
+  renderSelbar();
 });
 $("org-close").addEventListener("click", closeOrganize);
 $("org-form").addEventListener("submit", previewPlan);
-$("org-form").addEventListener("input", () => { hidePlan(); planError(""); });
-$("org-template").addEventListener("change", (e) => { $("org-custom").hidden = e.target.value !== "custom"; });
+$("org-form").addEventListener("input", () => { $("org-plan").hidden = true; });
+$("org-template").addEventListener("change", (e) => { $("org-custom-field").hidden = e.target.value !== "custom"; });
 $("org-apply").addEventListener("click", applyPlan);
 $("org-browse").addEventListener("click", async () => {
   try {
     const { path } = await api.pickFolder();
-    if (path) { $("org-dest").value = path; hidePlan(); planError(""); }
+    if (path) { $("org-dest").value = path; $("org-plan").hidden = true; }
   } catch (err) { fail(err); }
 });
 
@@ -791,7 +835,7 @@ document.addEventListener("keydown", (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
   if (ctrl && e.key.toLowerCase() === "o") { e.preventDefault(); openFolder(); return; }
   if ((ctrl && e.key.toLowerCase() === "r") || e.key === "F5") { e.preventDefault(); rescan(); return; }
-  if (ctrl && e.key.toLowerCase() === "f") { e.preventDefault(); if (!$("organize").hidden) closeOrganize(); $("search").focus(); $("search").select(); return; }
+  if (ctrl && e.key.toLowerCase() === "f") { e.preventDefault(); $("search").focus(); $("search").select(); return; }
   if (e.key === "Escape") {
     if (!$("organize").hidden) { closeOrganize(); return; }
     if (e.target.id === "search" && e.target.value) { e.target.value = ""; S.filter.q = ""; applyView(); return; }
@@ -801,7 +845,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (typing) return;
   if (e.target.matches("input[type=range], button") && (e.key === " " || e.key === "Enter")) return;
-  if (!$("organize").hidden && (e.key !== " " || e.target.closest("#organize"))) return;
+  if (!$("organize").hidden && e.target.closest("#organize")) return;
   switch (e.key) {
     case "ArrowDown": case "j": e.preventDefault(); moveSelection(1); break;
     case "ArrowUp": case "k": e.preventDefault(); moveSelection(-1); break;
@@ -822,5 +866,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-renderFilters();
+renderHead();
+showDetail(null);
 poll();

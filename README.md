@@ -62,25 +62,21 @@ musicheck app --install-desktop       # add musicheck to the applications menu
 musicheck app ~/Music/new --browser   # same interface in the web browser
 ```
 
-The title says what the open track is worth ("Boléro stops at 16.6 kHz, sold as
-lossless, made from about 128 kb/s") and the drawing under it shows where its
-sound stops against where the sound of a genuine file does. The app uses plain
-words for the verdicts: Real (OK), Doubtful (SUSPECT), Fake (FAKE), Unreadable
-(ERROR).
+The window lists every track with its verdict, the quality it claims and the
+quality it really has. The left panel stacks the averaged spectrum of every
+listed track, one line per track in list order, so a file whose sound stops
+early shows its cliff at a glance; click a line to select its track.
 
-The list has every track with the quality it claims, the quality found and its
-small spectrum. The menu keeps one verdict, the fields above the list search or
-keep one format or one quality, and a click on a heading sorts. For the open
-track there is a player, a button that shows it in the file manager, and behind
-"Tags, signal and file" every measured property, the tags and its path to copy.
-Tick tracks to move, copy or link them into folders built from their properties
-(the same templates as `organize`); the app always shows the plan first and
-never overwrites a file. Moved files keep their cached measurements.
-
-The window is dark or light, as the desktop is.
+For the selected track: the reason for its verdict in one sentence, its
+spectrum with the detected cutoff against the cutoff a genuine file reaches,
+every measured property and tag, a player, and buttons to reveal it in the
+file manager or copy its path. Tick tracks to move, copy or link them into
+folders built from their properties (the same templates as `organize`); the
+app always shows the plan first and never overwrites a file. Moved files keep
+their cached measurements.
 
 Keys: arrows or `j`/`k` move, Space plays, `x` ticks, `m` moves or copies,
-`/` searches, Ctrl+O opens a folder, Ctrl+R checks the folder again.
+`/` searches, Ctrl+O opens a folder, Ctrl+R rescans.
 
 The app serves its page on 127.0.0.1 only, behind a per-session token.
 Playback goes through GStreamer (WebKitGTK); a format without a GStreamer
@@ -177,5 +173,4 @@ git push --follow-tags
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE). The fonts of the app, Barlow and IBM Plex Mono, are
-under the SIL Open Font License (`musicheck/app/static/fonts`).
+MIT — see [`LICENSE`](LICENSE).
