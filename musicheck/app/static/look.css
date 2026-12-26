@@ -12,7 +12,7 @@
 /* The theme follows the system; data-theme="dark", "light" or "eink" on any
    element sets it there. Only classes, never bare elements: an app may show
    pages of its own inside. */
-.look { font: var(--look-weight-normal) var(--look-text-body)/1.4 var(--look-font); font-variant-numeric: tabular-nums; background: var(--look-ground); color: var(--look-ink); scrollbar-color: var(--look-disabled) transparent; }
+.look { font: var(--look-weight-normal) var(--look-text-body)/1.4 var(--look-font); font-variant-numeric: tabular-nums; background: var(--look-ground); color: var(--look-ink); scrollbar-color: var(--look-disabled) transparent; -webkit-font-smoothing: antialiased; }
 .look ::selection { background: color-mix(in srgb, var(--look-select) 30%, transparent); }
 [class*="look-"][hidden] { display: none; }
 .look-muted { color: var(--look-muted); font-weight: var(--look-weight-normal); }
@@ -87,8 +87,13 @@ input[type="color"].look-field::-moz-color-swatch { border: 0; border-radius: 3p
 .look-side .look-menu > :is(small, .bad) { margin-left: auto; }
 .look-side .look-menu > small { font-variant-numeric: tabular-nums; font-size: var(--look-text-small); color: var(--look-muted); }
 .look-menu.on > small { color: inherit; font-weight: var(--look-weight-normal); }
-.look-menu:hover, .look-tab:hover { background: var(--look-hover); }
+select.look-tab { appearance: none; field-sizing: content; padding-right: 28px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 43%, var(--look-ink) 43% 57%, transparent 57%) right 15px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 43%, var(--look-ink) 43% 57%, transparent 57%) right 10px center / 6px 6px no-repeat; }
+select.look-tab:hover { background-color: var(--look-hover); }
+select.look-tab option { background: var(--look-raised); color: var(--look-ink); }
+.look-menu:hover, .look-tab:not(select):hover { background: var(--look-hover); }
 .look-menu.on, .look-tab.on, .look-tool.on { background: var(--look-selected); color: var(--look-on-selected); font-weight: var(--look-weight-strong); }
+:is(.look-menu, .look-tab, .look-tool):disabled { background-color: transparent; color: var(--look-disabled); }
+.look-side .look-menu:disabled > small { color: inherit; }
 .look-field:focus-visible, .look-button:focus-visible, .look-tool:focus-visible, .look-link:focus-visible, .look-menu:focus-visible, .look-tab:focus-visible, .look-check:focus-visible, .look-range:focus-visible, .look-more > summary:focus-visible, .look-field:has(> input:focus-visible) { outline: 2px solid var(--look-select); outline-offset: 2px; }
 
 .look-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -112,6 +117,8 @@ input[type="color"].look-field::-moz-color-swatch { border: 0; border-radius: 3p
 .look-check { appearance: none; margin: 0; background: none; width: 20px; height: 20px; border-radius: var(--look-corner-check); border: 1.75px solid var(--look-muted); display: inline-grid; place-items: center; flex: none; }
 .look-check:is(.on, :checked) { background: var(--look-ink); border-color: var(--look-ink); color: var(--look-ground); }
 .look-check:is(.on, :checked)::after { content: ""; width: 30%; height: 56%; border: solid; border-width: 0 2.25px 2.25px 0; transform: translateY(-1px) rotate(42deg); }
+.look-check:indeterminate:not([type="radio"]) { background: var(--look-ink); border-color: var(--look-ink); }
+.look-check:indeterminate:not([type="radio"])::after { content: ""; width: 50%; height: 2.25px; background: var(--look-ground); }
 .look-check[type="radio"] { border-radius: 50%; }
 .look-check[type="radio"]:checked { background: none; }
 .look-check[type="radio"]:checked::after { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--look-ink); transform: none; }

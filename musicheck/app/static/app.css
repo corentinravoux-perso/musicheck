@@ -2,7 +2,6 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { -webkit-font-smoothing: antialiased; }   /* WebKitGTK draws text that scrolls bolder without it */
 [hidden] { display: none !important; }
 .icon { width: 20px; height: 20px; flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .v-SUSPECT { color: var(--look-warning); }
@@ -12,8 +11,6 @@ body { -webkit-font-smoothing: antialiased; }   /* WebKitGTK draws text that scr
 /* ---- the menu ---- */
 .verdicts, .folders { display: flex; flex-direction: column; }
 .folders .look-menu > span { overflow: hidden; text-overflow: ellipsis; }
-.look-menu:disabled { background: none; color: var(--look-disabled); }
-.look-side .look-menu:disabled > small { color: inherit; }
 .checking { padding-top: var(--look-space-m); }
 .checking .look-gauge { margin: 6px var(--look-space-m) var(--look-space-s); }
 .checking .scan-file { margin: 0 var(--look-space-m); font-size: var(--look-text-small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -69,9 +66,7 @@ body { -webkit-font-smoothing: antialiased; }   /* WebKitGTK draws text that scr
 .track[hidden] + .filters { margin-top: 20px; }
 .filters .look-search { width: 240px; margin-right: 10px; }
 .look-search .icon { width: 18px; height: 18px; }
-select.look-tab { appearance: none; field-sizing: content; padding-right: 28px; max-width: 190px; text-overflow: ellipsis; background: linear-gradient(45deg, transparent 43%, var(--look-ink) 43% 57%, transparent 57%) right 15px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 43%, var(--look-ink) 43% 57%, transparent 57%) right 10px center / 6px 6px no-repeat; }
-select.look-tab:hover { background-color: var(--look-hover); }
-select.look-tab option { background: var(--look-raised); color: var(--look-ink); }
+select.look-tab { max-width: 190px; }
 #shown-count { margin-left: 10px; }
 #shown-count:empty { display: none; }
 #ticked { gap: var(--look-space-l); }
@@ -89,8 +84,6 @@ select.look-tab option { background: var(--look-raised); color: var(--look-ink);
 .tracks tbody tr[aria-selected="true"] .title { font-weight: var(--look-weight-strong); }
 .table-wrap:focus-visible tr[aria-selected="true"] { outline: 2px solid var(--look-select); outline-offset: -1px; border-radius: 3px; }
 .tracks .look-check { width: 16px; height: 16px; display: grid; }
-.tracks .look-check:indeterminate { background: var(--look-ink); border-color: var(--look-ink); }
-.tracks .look-check:indeterminate::after { content: ""; width: 8px; height: 2.25px; background: var(--look-ground); }
 .tracks .title .icon { display: inline-block; width: 15px; height: 15px; margin-left: 6px; vertical-align: -2px; }
 .tracks .title .by { display: none; margin-left: 10px; font-weight: var(--look-weight-normal); }
 .tracks .v-ERROR { display: flex; align-items: center; gap: 6px; }
