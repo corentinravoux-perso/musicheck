@@ -71,7 +71,7 @@ export function renderChart(svg, readout, detail) {
     const after = fits && !(cut && cut > ref && x(cut) - x(ref) < 130);
     // No room on the right: hang the label inside the plot, under the cutoff label.
     const ly = after ? PAD.t - 8 : PAD.t + 14;
-    parts.push(`<text class="chart-mark" fill="#b6b6b1" x="${(x(ref) + (after ? 4 : -4)).toFixed(1)}" y="${ly}" text-anchor="${after ? "start" : "end"}">${text}</text>`);
+    parts.push(`<text class="chart-mark" fill="#C4C3BE" x="${(x(ref) + (after ? 4 : -4)).toFixed(1)}" y="${ly}" text-anchor="${after ? "start" : "end"}">${text}</text>`);
   }
   if (cut) {
     const near = ref && Math.abs(x(ref) - x(cut)) < 130;
@@ -82,7 +82,7 @@ export function renderChart(svg, readout, detail) {
     parts.push(`<text class="chart-mark" fill="${tone}" x="${(x(cut) + dx).toFixed(1)}" y="${PAD.t - 8}" text-anchor="${anchor}">CUTOFF ${cut.toFixed(1)}</text>`);
   }
   parts.push(`<line class="chart-cross" id="cross" x1="0" x2="0" y1="${PAD.t}" y2="${H - PAD.b}" visibility="hidden"/>`);
-  parts.push(`<circle id="cross-dot" r="3" fill="#f2f2f0" visibility="hidden"/>`);
+  parts.push(`<circle id="cross-dot" r="3" fill="#F0EFEC" visibility="hidden"/>`);
   parts.push(`<rect id="hit" x="${PAD.l}" y="0" width="${W - PAD.l - PAD.r}" height="${H}" fill="transparent"/>`);
   svg.innerHTML = parts.join("");
 

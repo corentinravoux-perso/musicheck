@@ -94,7 +94,7 @@ def _window(webview, server, debug: bool) -> None:
         pass
     window = webview.create_window(
         "musicheck", server.url, width=1440, height=900, min_size=(980, 620),
-        background_color="#EEF0F2", text_select=True,
+        background_color="#0F0F0F", text_select=True,
     )  # fmt: skip
 
     def pick_folder() -> str | None:

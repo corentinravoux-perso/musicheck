@@ -499,7 +499,7 @@ class _Handler(BaseHTTPRequestHandler):
         if not res.is_file():
             return self._error(404, "not found")
         ctype = mimetypes.guess_type(name)[0] or (
-            "font/woff2" if name.endswith(".woff2") else "application/octet-stream")
+            "font/ttf" if name.endswith(".ttf") else "application/octet-stream")
         if ctype.startswith("text/") or ctype.endswith(("javascript", "json", "svg+xml")):
             ctype += "; charset=utf-8"
         self._send(200, res.read_bytes(), ctype, {"Cache-Control": "max-age=3600"}

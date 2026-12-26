@@ -3,7 +3,7 @@
 export const SEVERITY = { OK: 0, SUSPECT: 1, FAKE: 2, ERROR: 3 };
 export const NAV_ORDER = ["FAKE", "SUSPECT", "OK", "ERROR"];
 export const VERDICT_WORD = { OK: "OK", SUSPECT: "Suspect", FAKE: "Fake", ERROR: "Error" };
-export const CODE = { OK: "#f2f2f0", SUSPECT: "#f2b81c", FAKE: "#e5484d", ERROR: "#5b86ff" };
+export const CODE = { OK: "#F0EFEC", SUSPECT: "#f2b81c", FAKE: "#e5484d", ERROR: "#5b86ff" };
 
 // Quality classes, worst to best, as named by musicheck's "real" field.
 export const CLASSES = ["<=64k", "~96k", "~128k", "~160k", "~192k", "~256k", "~320k", "full band"];

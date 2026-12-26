@@ -4,9 +4,9 @@ import { CODE } from "./fmt.js";
 const BASE_KHZ = 24;     // linear scale up to here
 const TAIL = 0.18;       // share of the width for a hi-res tail above BASE_KHZ
 const PAD = { l: 40, r: 22, t: 14, b: 10 };
-const INK = "#f2f2f0";
-const BG = "#0b0b0c";
-const GRID = "#1e1e22";
+const INK = "#F0EFEC";
+const BG = "#0F0F0F";
+const GRID = "#232323";
 const SELECT_MS = 220;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -174,7 +174,7 @@ export class Pulsar {
       const isSel = i === selIdx, isHover = i === this.hover;
       const head = b - (pts ? pts[0][1] : 0) * L.amp;
       if (!pts) {
-        ctx.strokeStyle = "#3a3a3f";
+        ctx.strokeStyle = "#4C4C4C";
         ctx.setLineDash([3, 3]);
         ctx.beginPath(); ctx.moveTo(L.x(0), b); ctx.lineTo(L.x(this.maxKhz), b); ctx.stroke();
         ctx.setLineDash([]);
@@ -196,7 +196,7 @@ export class Pulsar {
           ctx.strokeStyle = INK;
           ctx.lineWidth = 1.6;
         } else {
-          ctx.strokeStyle = dense ? "rgba(242,242,240,0.62)" : "rgba(242,242,240,0.9)";
+          ctx.strokeStyle = dense ? "rgba(240,239,236,0.62)" : "rgba(240,239,236,0.9)";
           ctx.lineWidth = dense ? 0.75 : 1.1;
         }
         ctx.stroke();

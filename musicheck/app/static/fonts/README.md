@@ -1,9 +1,9 @@
 # Fonts
 
-Self-hosted WOFF2 subsets (latin, latin-ext) from Google Fonts, both under the
-SIL Open Font License 1.1; the licence texts are in this folder.
+Self-hosted, both under the SIL Open Font License 1.1; the licence texts are in
+this folder.
 
-- Archivo: Copyright 2020 The Archivo Project Authors
-  (https://github.com/Omnibus-Type/Archivo), `OFL-Archivo.txt`
-- Lexend Exa: Copyright 2018 The Lexend Project Authors
-  (https://github.com/googlefonts/lexend), `OFL-Lexend.txt`
+- Barlow: Copyright 2017 The Barlow Project Authors
+  (https://github.com/jpt/barlow), `Barlow-OFL.txt`
+- IBM Plex Mono: Copyright 2017 IBM Corp.
+  (https://github.com/IBM/plex), `IBMPlexMono-OFL.txt`

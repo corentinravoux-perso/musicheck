@@ -1,57 +1,30 @@
 /* musicheck: a catalogue of spectra on matte black. */
 
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("fonts/archivo-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("fonts/archivo-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Lexend Exa";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("fonts/lexend-exa-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Lexend Exa";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("fonts/lexend-exa-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("fonts/Barlow-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("fonts/Barlow-Medium.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("fonts/Barlow-SemiBold.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 400; src: url("fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url("fonts/IBMPlexMono-Medium.ttf") format("truetype"); font-display: swap; }
 
 :root {
-  --bg: #0b0b0c;          /* matte black */
-  --bg-2: #111113;        /* header, panels */
-  --bg-3: #19191c;        /* hover */
-  --rule: #26262a;        /* hairlines */
-  --rule-2: #3a3a3f;      /* control borders */
-  --ink: #f2f2f0;         /* plot ink */
-  --ink-2: #b6b6b1;       /* secondary text */
-  --ink-3: #8c8c88;       /* labels */
+  --bg: #0F0F0F;          /* matte black */
+  --bg-2: #1A1A1A;        /* header, panels */
+  --bg-3: #232323;        /* hover */
+  --rule: #383838;        /* hairlines */
+  --rule-2: #4C4C4C;      /* control borders */
+  --ink: #F0EFEC;         /* plot ink */
+  --ink-2: #C4C3BE;       /* secondary text */
+  --ink-3: #A5A49F;       /* labels */
   /* verdict code */
-  --ok: #f2f2f0;
+  --ok: #F0EFEC;
   --suspect: #f2b81c;
   --fake: #e5484d;
   --error: #5b86ff;
-  --unjudged: #6f6f6b;
+  --unjudged: #7C7C79;
 
-  --sans: "Archivo", "Ubuntu Sans", "Cantarell", system-ui, sans-serif;
-  --wide: "Lexend Exa", "Archivo", "Ubuntu Sans", system-ui, sans-serif;
-  --mono: "Ubuntu Sans Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+  --sans: "Barlow", "Ubuntu Sans", "Cantarell", system-ui, sans-serif;
+  --wide: "Barlow", "Ubuntu Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "DejaVu Sans Mono", ui-monospace, monospace;
 
   --row: 32px;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
